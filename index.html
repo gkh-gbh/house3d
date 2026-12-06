@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>好房子 · 三维可视化底座</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="view"></canvas>
+
+      <!-- 性能与状态 HUD：答辩时的“证据” -->
+      <div id="hud"></div>
+
+      <!-- 左侧控制面板（占位，最终由岗位 5 用 Vue/React 重写） -->
+      <aside id="panel"></aside>
+
+      <!-- 加载遮罩 -->
+      <div id="loading">
+        <div class="spinner"></div>
+        <p id="loading-text">正在加载场景…</p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

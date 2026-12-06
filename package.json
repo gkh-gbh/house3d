@@ -1,0 +1,22 @@
+{
+  "name": "house3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "“好房子”三维可视化系统 —— 渲染底座与架构（岗位 1）",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "serve": "vite preview --host --port 8080"
+  },
+  "dependencies": {
+    "mitt": "^3.0.1",
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.169.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}
