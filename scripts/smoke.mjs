@@ -1,9 +1,72 @@
-// 运行时自检：不依赖打包器，直接用 Node 跑 three 的场景构建逻辑。
-// 用途：在没有浏览器/构建环境时，验证占位场景能正确构建、节点命名齐全。
+// 无浏览器自检 / 回归测试
 // 运行：node scripts/smoke.mjs
+//
+// 覆盖五组：
+//   1. 占位场景构建（节点命名、包围盒、可拾取数量）
+//   2. 高亮隔离（共用材质不能串色）
+//   3. 太阳光照曲线（低角度阴影可见 + IBL 联动）
+//   4. 事件路由（section:request / interaction:trigger / mode:set）
+//   5. 阴影覆盖范围与参观模式碰撞
+//
+// 依赖 Node 22+（原生剥离 TS 类型）。
+
 import * as THREE from 'three';
-import { buildPlaceholderHouse } from '../src/scene/PlaceholderHouse.ts';
-import { computeBounds } from '../src/core/Bounds.ts';
+import * as nodeModule from 'node:module';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/* ---------- 解析钩子：无扩展名相对导入 → .ts ---------- */
+const HAS_EXT = /\.[cm]?[jt]s$/i;
+let hooksReady = false;
+
+if (typeof nodeModule.registerHooks === 'function') {
+  try {
+    nodeModule.registerHooks({
+      resolve(specifier, context, nextResolve) {
+        try {
+          return nextResolve(specifier, context);
+        } catch (err) {
+          if (specifier.startsWith('.') && !HAS_EXT.test(specifier)) {
+            for (const ext of ['.ts', '.mjs', '.js']) {
+              const url = new URL(specifier + ext, context.parentURL);
+              if (existsSync(fileURLToPath(url))) {
+                return { url: url.href, shortCircuit: true };
+              }
+            }
+          }
+          throw err;
+        }
+      },
+    });
+    hooksReady = true;
+  } catch (err) {
+    console.warn('[smoke] 注册解析钩子失败，将跳过事件路由测试：', err.message);
+  }
+}
+
+const { buildPlaceholderHouse } = await import('../src/scene/PlaceholderHouse.ts');
+const { computeBounds, computeCasterRadius } = await import('../src/core/Bounds.ts');
+const { applyHighlight, clearHighlightState } = await import('../src/core/highlight.ts');
+const { computeSunLighting } = await import('../src/core/SunLighting.ts');
+const { resolveCircleVsBoxes } = await import('../src/core/collision.ts');
+
+let failures = 0;
+let checks = 0;
+
+function check(name, cond, detail = '') {
+  checks += 1;
+  if (cond) {
+    console.log(`  ✅ ${name}`);
+  } else {
+    failures += 1;
+    console.error(`  ❌ ${name}${detail ? `  — ${detail}` : ''}`);
+  }
+}
+
+/* ============================================================
+ * 1. 占位场景
+ * ============================================================ */
+console.log('\n[1/5] 占位场景构建');
 
 const root = buildPlaceholderHouse();
 const box = new THREE.Box3().setFromObject(root);
@@ -11,53 +74,277 @@ const focus = computeBounds(root);
 
 let meshes = 0;
 let lights = 0;
-const names = [];
+const pickable = [];
 root.traverse((o) => {
   if (o.isMesh) meshes++;
   if (o.isLight) lights++;
-  if (o.name) names.push(o.name);
-});
-
-console.log('=== 场景图自检 ===');
-console.log('根节点子对象:', root.children.length);
-console.log('网格数:', meshes, '| 灯光数:', lights);
-console.log('包围盒 min:', box.min.toArray().map((v) => +v.toFixed(2)));
-console.log('包围盒 max:', box.max.toArray().map((v) => +v.toFixed(2)));
-
-const required = ['SEC_Roof', 'SEC_Wall_South', 'SEC_Wall_Exterior', 'SK_Resident_Male', 'SM_Sofa'];
-let ok = true;
-for (const n of required) {
-  const found = !!root.getObjectByName(n);
-  if (!found) ok = false;
-  console.log(`节点 ${n}: ${found ? 'OK' : 'MISSING'}`);
-}
-
-const pickable = [];
-root.traverse((o) => {
   if (o.userData?.pickable) pickable.push(o.name || o.type);
 });
 
-console.log('可拾取对象:', pickable.length);
-const secPrefix = names.filter((n) => n.startsWith('SEC_'));
-console.log('剖面分组:', secPrefix.join(', '));
+check('网格数量 ≥ 30', meshes >= 30, `实际 ${meshes}`);
+check('灯光数量 == 2', lights === 2, `实际 ${lights}`);
+check('可拾取对象 ≥ 8', pickable.length >= 8, `实际 ${pickable.length}`);
 
-// 断言：房子尺寸应在 10~20 米量级（含室外树木/地面，包围盒会更大）
-const size = new THREE.Vector3();
-box.getSize(size);
-console.log('整体尺寸(米):', size.toArray().map((v) => +v.toFixed(2)));
+for (const n of [
+  'SEC_Roof',
+  'SEC_Wall_South',
+  'SEC_Wall_Exterior',
+  'SEC_Wall_Interior',
+  'SK_Resident_Male',
+  'SM_Sofa',
+]) {
+  check(`节点存在：${n}`, !!root.getObjectByName(n));
+}
 
-// 关注区域（排除地面/树木），决定阴影贴图像素密度
+const overallSize = new THREE.Vector3();
+box.getSize(overallSize);
 const focusSize = new THREE.Vector3();
 focus.getSize(focusSize);
-console.log('关注区尺寸(米):', focusSize.toArray().map((v) => +v.toFixed(2)));
-const focusOk = focusSize.x > 10 && focusSize.x < 20 && focusSize.y > 3 && focusSize.y < 8;
-if (!focusOk) {
-  console.error('❌ 关注区域包围盒异常：地面/树木可能没被 ignoreBounds 排除');
-  process.exit(1);
+console.log(
+  `  整体 ${overallSize.toArray().map((v) => +v.toFixed(2))} ｜ 关注区 ${focusSize
+    .toArray()
+    .map((v) => +v.toFixed(2))}`,
+);
+check(
+  '关注区包围盒排除了地面（12~20m 量级）',
+  focusSize.x > 10 && focusSize.x < 20 && focusSize.y > 3 && focusSize.y < 8,
+);
+
+/* ============================================================
+ * 2. 高亮隔离
+ * ============================================================ */
+console.log('\n[2/5] 拾取高亮：材质写时复制');
+
+{
+  const shared = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  const a = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), shared);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), shared);
+
+  const state = applyHighlight(a);
+  check('被点中的网格换成了克隆材质', a.material !== shared);
+  check('共用同一材质的其他网格不受影响', b.material === shared);
+  check('共享材质本身未被改动', shared.emissive.getHex() === 0x000000);
+  check('克隆材质带高亮色', a.material.emissive.getHex() === 0x3b82f6);
+
+  clearHighlightState(state);
+  check('还原后材质引用恢复', a.material === shared);
+  check('克隆体已 dispose（列表清空）', state.clones.length === 0);
 }
 
-if (!ok || meshes < 30 || pickable.length < 8) {
-  console.error('\n❌ 自检未通过');
+{
+  const m1 = new THREE.MeshStandardMaterial();
+  const m2 = new THREE.MeshStandardMaterial();
+  const multi = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [m1, m2]);
+
+  const state = applyHighlight(multi);
+  check(
+    '多材质网格逐个克隆',
+    Array.isArray(multi.material) &&
+      multi.material.length === 2 &&
+      multi.material[0] !== m1 &&
+      multi.material[1] !== m2,
+  );
+  clearHighlightState(state);
+  check(
+    '多材质还原正确',
+    Array.isArray(multi.material) && multi.material[0] === m1 && multi.material[1] === m2,
+  );
+}
+
+{
+  const basic = new THREE.MeshBasicMaterial();
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), basic);
+  check(
+    '无 emissive 通道的材质：返回 null 且不改动',
+    applyHighlight(mesh) === null && mesh.material === basic,
+  );
+}
+
+/* ============================================================
+ * 3. 太阳光照曲线
+ * ============================================================ */
+console.log('\n[3/5] 太阳高度角 → 光照强度');
+
+{
+  const low = computeSunLighting(5);
+  const mid = computeSunLighting(30);
+  const high = computeSunLighting(85);
+
+  console.log(
+    `  5° → sun ${low.intensity.toFixed(2)} / ibl ${low.environmentIntensity.toFixed(2)} ｜ ` +
+      `30° → ${mid.intensity.toFixed(2)} ｜ 85° → ${high.intensity.toFixed(2)}`,
+  );
+
+  check('低角度（5°）强度 ≥ 1.0（旧曲线仅 0.69，长阴影几乎不可见）', low.intensity >= 1.0);
+  check('强度随高度角单调不减', low.intensity <= mid.intensity && mid.intensity <= high.intensity);
+  check('环境光随高度角升高（低角度时压暗，保住阴影对比）', high.hemiIntensity > low.hemiIntensity);
+  check(
+    'IBL 强度随高度角升高（低角度 ≤0.6，避免把阴影填平）',
+    low.environmentIntensity <= 0.6 && high.environmentIntensity > low.environmentIntensity,
+  );
+  check('IBL 强度上限不超过 1.0', high.environmentIntensity <= 1.0);
+  check('色温系数落在 [0,1]', low.warmth >= 0 && high.warmth <= 1);
+  check(
+    '角度钳制：0° 与 2° 等价',
+    Math.abs(computeSunLighting(0).intensity - computeSunLighting(2).intensity) < 1e-9,
+  );
+  check(
+    '角度钳制：90° 与 88° 等价',
+    Math.abs(computeSunLighting(90).intensity - computeSunLighting(88).intensity) < 1e-9,
+  );
+}
+
+/* ============================================================
+ * 4. 事件路由
+ * ============================================================ */
+console.log('\n[4/5] EventBus 反向控制事件路由');
+
+if (!hooksReady) {
+  console.warn('  ⚠️ 当前 Node 不支持 module.registerHooks（需 22.15+），跳过本组');
+} else {
+  try {
+    const { bus } = await import('../src/core/EventBus.ts');
+    const { ModuleHost } = await import('../src/core/ModuleHost.ts');
+    const { Section } = await import('../src/core/Section.ts');
+
+    let requestSeen = null;
+    {
+      // 拦截 setLevel，只验证「事件有没有被 Section 收到」
+      // （真跑 setLevel 需要 requestAnimationFrame，Node 里没有）
+      const section = new Section();
+      section.setLevel = (level) => {
+        requestSeen = level;
+      };
+      bus.emit('section:request', { level: 'no-wall' });
+      check('section:request → Section.setLevel', requestSeen === 'no-wall', `收到 ${requestSeen}`);
+      section.dispose();
+    }
+
+    const log = [];
+    const host = new ModuleHost({
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      renderer: /** @type {any} */ ({}),
+      setSection: () => {},
+      flyTo: () => {},
+    });
+
+    await host.register({
+      id: 'safety',
+      init() {},
+      onMode(mode) {
+        log.push(`mode:${mode}`);
+      },
+      onAction(action, data) {
+        log.push(`action:${action}:${JSON.stringify(data)}`);
+      },
+      dispose() {},
+    });
+
+    bus.emit('mode:set', { mode: 'movie' });
+    bus.emit('interaction:trigger', { module: 'safety', action: 'smoke', data: { v: 1 } });
+
+    check('mode:set → 模块 onMode', log.includes('mode:movie'));
+    check(
+      'interaction:trigger → 模块 onAction（含 data）',
+      log.includes('action:smoke:{"v":1}'),
+      log.join(' | '),
+    );
+    check('trigger 未知模块返回 false（不抛异常）', host.trigger('nobody', 'x') === false);
+    check('trigger 已注册模块返回 true', host.trigger('safety', 'again') === true);
+    host.dispose();
+
+    // 其余事件至少不能因为类型/名字错误而抛异常（注册表由 build 时的 tsc 保证）
+    const noopEvents = [
+      ['camera:preset', { name: 'overview' }],
+      ['fpv:set', { enabled: false }],
+      ['camera:mode', { mode: 'visit' }],
+      ['view:interior-walls', { hidden: false }],
+      ['env:sun-elevation', { deg: 45 }],
+      ['env:interaction', { active: false }],
+      ['quality:set', { quality: 'low' }],
+      ['ui:panel', { tab: 'safety', open: true }],
+    ];
+    let emitOk = true;
+    for (const [name, payload] of noopEvents) {
+      try {
+        bus.emit(name, payload);
+      } catch (err) {
+        emitOk = false;
+        console.error(`  事件 ${name} 抛出异常：`, err);
+      }
+    }
+    check('全部新事件可安全 emit', emitOk);
+  } catch (err) {
+    failures += 1;
+    console.error('  ❌ 事件路由测试未能运行：', err.message);
+  }
+}
+
+/* ============================================================
+ * 5. 阴影覆盖范围 + 参观模式碰撞
+ * ============================================================ */
+console.log('\n[5/5] 阴影覆盖范围与参观模式碰撞');
+
+{
+  const center = focus.getCenter(new THREE.Vector3());
+  const casterRadius = computeCasterRadius(root, center);
+  const houseRadius = Math.max(4, focus.getBoundingSphere(new THREE.Sphere()).radius);
+
+  console.log(
+    `  房子半径 ${houseRadius.toFixed(2)}m ｜ 投影物半径 ${casterRadius.toFixed(2)}m`,
+  );
+
+  check(
+    '投影物半径明显大于房子半径（说明树被计入，阴影范围必须扩大）',
+    casterRadius > houseRadius * 2,
+    `${casterRadius.toFixed(2)} vs ${houseRadius.toFixed(2)}`,
+  );
+  check('投影物半径 < 30m（不至于把阴影图摊薄）', casterRadius < 30);
+
+  // 阴影覆盖范围公式：max(房子×1.35, 投影物×1.05)，上限 房子×4
+  const extent = Math.min(Math.max(houseRadius * 1.35, casterRadius * 1.05), houseRadius * 4);
+  const texel = ((2 * extent) / 2048) * 100;
+  console.log(`  阴影覆盖 ±${extent.toFixed(2)}m ｜ texel ≈ ${texel.toFixed(2)}cm`);
+  check('覆盖范围 ≥ 投影物半径（不会出现半截影子）', extent >= casterRadius, `${extent.toFixed(2)}`);
+  check('texel 仍 ≤ 3cm（主体阴影不至于糊）', texel <= 3);
+
+  /* ---- 碰撞 ---- */
+  const wall = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 3, 1));
+
+  const inside = { x: 0, z: 0 };
+  const hits = resolveCircleVsBoxes(inside, 0.3, 1.65, [wall]);
+  check('圆心在墙体内部时会被推出', hits > 0);
+  const outsideAfterPush =
+    inside.x <= -1.3 + 1e-6 ||
+    inside.x >= 1.3 - 1e-6 ||
+    inside.z <= -1.3 + 1e-6 ||
+    inside.z >= 1.3 - 1e-6;
+  check('推出后位于墙体表面之外', outsideAfterPush, `(${inside.x.toFixed(2)}, ${inside.z.toFixed(2)})`);
+
+  const far = { x: 10, z: 10 };
+  const farHits = resolveCircleVsBoxes(far, 0.3, 1.65, [wall]);
+  check('远离墙体时不被推动', farHits === 0 && far.x === 10 && far.z === 10);
+
+  const edge = { x: 1.1, z: 0 };
+  resolveCircleVsBoxes(edge, 0.3, 1.65, [wall]);
+  check('贴近墙面时被推到半径之外', edge.x >= 1.3 - 1e-6, `x=${edge.x.toFixed(2)}`);
+
+  const airborne = { x: 0, z: 0 };
+  const airHits = resolveCircleVsBoxes(airborne, 0.3, 5, [wall]);
+  check('高度不重叠的盒子不参与碰撞', airHits === 0);
+
+  const outdoor = { x: 30, z: 30 };
+  resolveCircleVsBoxes(outdoor, 0.3, 1.65, [wall]);
+  check('墙体只在附近生效，远处位置不受影响', outdoor.x === 30 && outdoor.z === 30);
+}
+
+/* ============================================================
+ * 汇总
+ * ============================================================ */
+console.log(`\n共 ${checks} 项检查，失败 ${failures} 项`);
+if (failures > 0) {
+  console.error('❌ 自检未通过');
   process.exit(1);
 }
-console.log('\n✅ 自检通过');
+console.log('✅ 全部通过');

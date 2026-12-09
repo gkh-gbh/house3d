@@ -9,11 +9,25 @@ import type * as THREE from 'three';
 /** 剖面层级：整体 / 去屋顶 / 去屋顶+南墙 */
 export type SectionLevel = 'full' | 'no-roof' | 'no-wall';
 
+/**
+ * 相机模式（v0.3）
+ *  orbit = 第三人称轨道（默认）
+ *  free  = 第一人称自由漫游：可穿墙、可走全图
+ *  visit = 参观模式：固定视高 1.65m、与墙体碰撞（模拟真人看房）
+ */
+export type CameraMode = 'orbit' | 'free' | 'visit';
+
 /** 四大交互模块的场景模式（由岗位 3 主导） */
 export type SceneMode = 'home' | 'movie' | 'sleep' | 'away';
 
 /** 画质档位：现场演示掉帧时一键降档 */
 export type QualityLevel = 'high' | 'low';
+
+/**
+ * 四大交互模块的 id（与岗位 3/4 的模块文件一一对应）。
+ * 用于 interaction:trigger / ui:panel 事件的路由。
+ */
+export type InteractionModuleKey = 'safety' | 'comfort' | 'green' | 'smart';
 
 export interface ModelEntry {
   /** 唯一 id，用于日志与调试 */
@@ -75,6 +89,12 @@ export interface InteractionModule {
   init(ctx: ModuleContext): void | Promise<void>;
   /** 场景模式切换（回家/观影/睡眠/离家） */
   onMode?(mode: SceneMode): void;
+  /**
+   * 由 `interaction:trigger` 事件驱动的「一次性动作」，
+   * 对应 UI 抽屉里的按钮（如「开启烟雾模拟」「切换热力图」）。
+   * 可选实现：不实现时 ModuleHost 只打一条 warn，不会崩。
+   */
+  onAction?(action: string, data?: Record<string, unknown>): void;
   /** 每帧回调，dt 单位秒 */
   onTick?(dt: number, elapsed: number): void;
   /** 必须释放 geometry / material / texture，否则热重载会泄漏显存 */

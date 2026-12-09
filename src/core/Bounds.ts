@@ -40,3 +40,34 @@ export function computeBounds(root: THREE.Object3D): THREE.Box3 {
   }
   return box;
 }
+
+/**
+ * 所有「会投影」的网格，相对于 center 的最大水平半径。
+ *
+ * 为什么需要它：阴影相机只把**落在视锥内**的物体画进阴影贴图。
+ * 如果某个投影物一半在视锥内、一半在外，地面就会得到"半截影子"
+ * （表现为一团和本体断开的浮空阴影，违反物理直觉）。
+ * 所以覆盖范围必须 >= 所有投影物的半径。
+ */
+export function computeCasterRadius(root: THREE.Object3D, center: THREE.Vector3): number {
+  let maxRadius = 0;
+  const tmp = new THREE.Box3();
+
+  root.updateWorldMatrix(true, true);
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.castShadow) return;
+
+    tmp.setFromObject(mesh);
+    if (tmp.isEmpty()) return;
+
+    for (const x of [tmp.min.x, tmp.max.x]) {
+      for (const z of [tmp.min.z, tmp.max.z]) {
+        const r = Math.hypot(x - center.x, z - center.z);
+        if (r > maxRadius) maxRadius = r;
+      }
+    }
+  });
+
+  return maxRadius;
+}
