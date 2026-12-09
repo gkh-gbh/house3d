@@ -110,6 +110,37 @@ mesh.material = this.highlightMaterial;
 
 ---
 
+### 4. 第一人称从室外进入会“瞬移”进屋
+
+**归属：** 1 号（`src/core/CameraRig.ts`）。
+
+**复现：**
+
+1. 默认视点为 `overview`（相机 `[17, 11, 19]`，在屋外）；
+2. 直接切换到第一人称（顶栏「第一人称」或空格键），此时画面仍停在屋外；
+3. 按任意方向键（W/A/S/D/方向键），相机瞬间跳到室内边界。
+
+**根因：**
+
+`setFpv(true)` 只把 `camera.position.y` 设为 `EYE_HEIGHT`，不校验水平位置；随后 `stepFpv()` 每帧无条件执行：
+
+```ts
+this.camera.position.x = THREE.MathUtils.clamp(this.camera.position.x, min.x + 0.4, max.x - 0.4);
+this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, min.z + 0.4, max.z - 0.4);
+```
+
+`bounds` 是房屋包围盒（`main.ts` 中 `computeBounds(root)`，不含地面/树），所以室外坐标在第一次按键时被夹到墙边，表现为瞬移。
+
+**建议（推荐 A）：**
+
+- **A. 进入时先落到合法起点**：`setFpv(true)` 检测当前位置是否在 `bounds` 内；若在室外，先补间/直接落到入口或 `living` 预设的室内点，再开启移动。这样“按下方向键才跳”变成“进入第一人称时平滑到位”，不会误操作。
+- **B. 放宽移动范围**：保留室外行走能力，把 clamp 范围换成“场景可行走盒”（含庭院/道路），室内碰撞交给 `COL_` 节点；`COL_` 尚未接入前至少不会瞬移。
+- **C. 只在已经位于室内时 clamp**：室外不夹取，但需要接受可穿过外墙（演示时观感更差，不推荐）。
+
+同时建议给 `setFpv` 加一行 `console.debug('[CameraRig] FPV 起点', position)`，方便后续排查。
+
+---
+
 ## 二、需要 1 号补充的 EventBus 反向控制事件
 
 当前 `src/core/EventBus.ts` 已登记：
@@ -138,7 +169,8 @@ mesh.material = this.highlightMaterial;
 
 - 真实 glb 接入前，在 Blender 里检查家具 AABB 是否相交，尤其是床/衣柜、沙发/茶几；
 - `manifest.json` 自动校验只能检查文件体积、JSON 合法性、相对路径和文件存在性，**查不出穿模**；
-- 导出后建议用 `bedroom1` / `bedroom2` 预设视点做一次肉眼验收。
+- 导出后建议用「主卧 / 次卧」预设视点做一次肉眼验收；
+- 预设视点的中文显示名已由 5 号在 `src/ui/Hud.ts` 内做映射（`overview → 整体鸟瞰`、`bedroom1 → 主卧`…），**`manifest.json` 不需要新增 `label` 字段**；若后续结构大改新增 `bedroom3`、`kitchen` 等 name，UI 会按词根自动拼出「卧室 3」「厨房」，未知 name 原样显示。
 
 ---
 
