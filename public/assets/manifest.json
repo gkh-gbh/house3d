@@ -19,6 +19,11 @@
         ]
       },
       "animated": false
+    },
+    {
+      "id": "resident",
+      "url": "./assets/models/resident.glb",
+      "animated": true
     }
   ],
   "env": {
