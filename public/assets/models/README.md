@@ -4,8 +4,10 @@
 
 - 由 `art_source/house.blend` 导出。
 - 单层两室一厅住宅、家具、室外环境与交互锚点。
+- 含 12 组可平铺 PBR 表面，36 张纹理已嵌入 GLB。
 - 未使用 Draco / KTX2 压缩。
 - 可拾取构件通过 glTF `extras` 提供 `pickable: true` 和中文 `label`。
+- 当前文件约 16.2 MB，低于单文件 30 MB 建议线和 GitHub 100 MB 硬限制。
 
 ## `resident.glb`
 
@@ -19,4 +21,4 @@
 
 ## 加载约定
 
-所有 `url` 必须使用 `./assets/...` 相对路径。当前两个 GLB 都是未压缩版本，因此不依赖 `public/draco/` 或 `public/basis/`；若后续启用 Draco/KTX2 压缩，必须先补齐对应解码器目录。
+所有模型和 HDRI 均使用 `./assets/...` 相对路径。当前资产未使用 Draco/KTX2 扩展，因此不依赖 `public/draco/` 或 `public/basis/`；若后续启用压缩，必须先补齐对应解码器目录。

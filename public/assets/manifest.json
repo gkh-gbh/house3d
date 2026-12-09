@@ -27,7 +27,7 @@
     }
   ],
   "env": {
-    "hdri": ""
+    "hdri": "./assets/env/sky_2k.hdr"
   },
   "presets": [
     {
