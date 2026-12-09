@@ -9,10 +9,22 @@ import type {
   SceneMode,
   SectionLevel,
 } from '../core/types';
+import {
+  dispatchModuleAction,
+  getFeed,
+  startMockFeed,
+  subscribeFeed,
+  type FeedSnapshot,
+} from './mockFeed';
+import { createComfortPanel } from './panels/comfortPanel';
+import { createGreenPanel } from './panels/greenPanel';
+import { createSafetyPanel } from './panels/safetyPanel';
+import { createSmartPanel } from './panels/smartPanel';
+import type { PanelHandle } from './panels/types';
 import { configureUiBridge, uiBridge, type UiModuleKey } from './uiBridge';
 
 /* ============================================================
- * 岗位 5 · 阶段一 UI 骨架
+ * 岗位 5 · 阶段二 UI
  *
  * 设计约束（必须保持）：
  *   1. #ui-root 整体 pointer-events: none，只有按钮/卡片/面板单独开启
@@ -20,9 +32,9 @@ import { configureUiBridge, uiBridge, type UiModuleKey } from './uiBridge';
  *   2. main.ts 的调用方式不变：
  *        setLoading(visible, text?)
  *        createHud(handlers, { fallback }) → { setFpvActive, setSectionActive, setModeActive }
- *   3. 只 import 'three'、'../core/types'、'../core/EventBus'（经 uiBridge 转发）。
- *      不碰 core / scene / interactions 的实现文件。
- *   4. 事件消费集中在本文件；UI 发出的指令集中在 uiBridge.ts。
+ *   3. 只 import 'three'、'../core/types'、'../core/EventBus'（经 uiBridge 转发）
+ *      以及 ui 内部模块；不碰 core / scene / interactions 的实现文件。
+ *   4. core → UI 的事件消费集中在 Hud；UI → 外部的指令集中在 uiBridge。
  * ============================================================ */
 
 export interface HudHandlers {
@@ -33,6 +45,12 @@ export interface HudHandlers {
   onSunElevation: (deg: number) => void;
   onSunDrag: (active: boolean) => void;
   onQuality: (quality: QualityLevel) => void;
+  /** 可选：main.ts 若接管 interaction:trigger，可在这里补充自己的处理 */
+  onModuleAction?: (
+    module: UiModuleKey,
+    action: string,
+    payload?: Record<string, unknown>,
+  ) => void;
 }
 
 export interface Hud {
@@ -63,8 +81,7 @@ interface TabMeta {
   label: string;
   title: string;
   desc: string;
-  chart: string;
-  kpis: string[];
+  demo: string;
   icon: string;
 }
 
@@ -73,9 +90,8 @@ const TAB_META: TabMeta[] = [
     key: 'safety',
     label: '安全',
     title: '安全监测',
-    desc: '烟雾、燃气、报警与疏散路径的实时态势。',
-    chart: '安全告警趋势',
-    kpis: ['烟雾浓度', '燃气泄漏', '报警状态', '疏散路径'],
+    desc: '烟雾、燃气、防火门、应急照明与疏散路线的实时态势。',
+    demo: '模拟厨房火灾并疏散',
     icon:
       '<path d="M12 3 5 6v5c0 4.4 3 8.1 7 9 4-.9 7-4.6 7-9V6l-7-3Z"/>' +
       '<path d="m9 12 2 2 4-4"/>',
@@ -84,9 +100,8 @@ const TAB_META: TabMeta[] = [
     key: 'comfort',
     label: '舒适',
     title: '舒适度',
-    desc: '温度、湿度、CO₂ 与采光的居住体验曲线。',
-    chart: '室内环境曲线',
-    kpis: ['室内温度', '相对湿度', 'CO₂ 浓度', '采光指数'],
+    desc: '时间、通风与热力图联动，观察温湿度与 PM2.5 曲线。',
+    demo: '开启通风与温湿度热力图',
     icon:
       '<path d="M4 8h11a3 3 0 1 0-3-3"/>' +
       '<path d="M4 12h15a3 3 0 1 1-3 3"/>' +
@@ -96,9 +111,8 @@ const TAB_META: TabMeta[] = [
     key: 'green',
     label: '绿色',
     title: '绿色低碳',
-    desc: '实时功率、能耗、光伏发电与碳排放核算。',
-    chart: '能耗与光伏曲线',
-    kpis: ['实时功率', '今日能耗', '光伏发电', '碳排放'],
+    desc: '天气驱动的光伏、储能与负载，对比普通 / 绿色方案。',
+    demo: '切换晴天并启用绿色方案',
     icon:
       '<path d="M20 4C11 4 4 9 4 17c0 1 .1 2 .3 3 8-1 15-6 15.7-16Z"/>' +
       '<path d="M4.5 20C8 15 12 11 18 7"/>',
@@ -108,8 +122,7 @@ const TAB_META: TabMeta[] = [
     label: '智慧',
     title: '智慧联动',
     desc: '回家 / 观影 / 睡眠 / 离家的设备联动与自动化。',
-    chart: '设备联动时序',
-    kpis: ['在线设备', '当前场景', '自动化规则', '响应时延'],
+    demo: '切换观影模式联动设备',
     icon:
       '<rect x="7" y="7" width="10" height="10" rx="2"/>' +
       '<rect x="4" y="4" width="16" height="16" rx="4"/>' +
@@ -190,6 +203,13 @@ let loadingRefs: LoadingRefs | null = null;
 let hideTimer: number | undefined;
 let pointerBound = false;
 
+/* 阶段二：四大面板 + Mock 数据订阅 */
+let panels: Record<UiModuleKey, PanelHandle> | null = null;
+let feedUnsub: (() => void) | null = null;
+let lastFeedSun: number | null = null;
+let footerSunActive = false;
+let drawerResizeTimer: number | undefined;
+
 interface LoadingRefs {
   el: HTMLElement;
   text: HTMLElement;
@@ -223,8 +243,10 @@ interface HudRefs {
   tabIcon: HTMLElement;
   tabTitle: HTMLElement;
   tabDesc: HTMLElement;
-  kpiGrid: HTMLElement;
-  chartTitle: HTMLElement;
+  panelStack: HTMLElement;
+  demoButton: HTMLButtonElement;
+  demoLabel: HTMLElement;
+  resetButton: HTMLButtonElement;
   sun: HTMLInputElement;
   sunVal: HTMLElement;
   qualityGroup: HTMLElement;
@@ -501,6 +523,51 @@ function setPresetActive(name: string): void {
   });
 }
 
+/* ------------------------------------------------------------
+ * 预设视点的中文显示名
+ *
+ * manifest.json 由 2 号维护，目前只有英文 name；show 层不直接写死，
+ * 而是「字典优先 + 词根兜底」：
+ *   - 认识的 name 显示约定好的中文（overview → 整体鸟瞰）；
+ *   - 将来房屋结构大改、2 号新增 bedroom3 / kitchen 等，
+ *     仍能自动拼出「卧室 3」这类可读名称；
+ *   - 完全未知的 name 原样显示，不会把视点弄丢。
+ * ------------------------------------------------------------ */
+
+const PRESET_LABELS: Record<string, string> = {
+  overview: '整体鸟瞰',
+  living: '客厅',
+  bedroom1: '主卧',
+  bedroom2: '次卧',
+  roof: '屋顶',
+};
+
+const PRESET_WORDS: Record<string, string> = {
+  overview: '整体鸟瞰',
+  living: '客厅',
+  dining: '餐厅',
+  kitchen: '厨房',
+  bedroom: '卧室',
+  bathroom: '卫生间',
+  study: '书房',
+  roof: '屋顶',
+  balcony: '阳台',
+  garden: '庭院',
+  entry: '玄关',
+  garage: '车库',
+};
+
+/** 把 manifest 的英文 name 转成中文展示名（未知时原样返回） */
+function presetLabel(name: string): string {
+  const direct = PRESET_LABELS[name];
+  if (direct) return direct;
+
+  const match = /^([a-zA-Z]+?)(\d*)$/.exec(name);
+  if (!match) return name;
+  const word = PRESET_WORDS[match[1].toLowerCase()] ?? match[1];
+  return match[2] ? `${word} ${match[2]}` : word;
+}
+
 function renderPresets(): void {
   if (!refs) return;
   const list = refs.presetList;
@@ -524,7 +591,9 @@ function renderPresets(): void {
     btn.type = 'button';
     btn.className = 'ui-preset-btn';
     btn.dataset.preset = preset.name;
-    btn.title = `${preset.name} · 相机 [${preset.pos.join(', ')}] → 目标 [${preset.target.join(', ')}]`;
+    const labelText = presetLabel(preset.name);
+    btn.title = `${labelText}（${preset.name}） · 相机 [${preset.pos.join(', ')}] → 目标 [${preset.target.join(', ')}]`;
+    btn.setAttribute('aria-label', `${labelText}（${preset.name}）`);
     btn.setAttribute('aria-pressed', String(preset.name === state.activePreset));
 
     const num = document.createElement('span');
@@ -533,7 +602,7 @@ function renderPresets(): void {
 
     const label = document.createElement('span');
     label.className = 'ui-preset-name';
-    label.textContent = preset.name;
+    label.textContent = labelText;
 
     btn.append(num, label);
     if (preset.name === state.activePreset) btn.classList.add('is-active');
@@ -572,7 +641,7 @@ function renderTab(tab: UiModuleKey): void {
   refs.tabBody.dataset.tab = meta.key;
   setText(refs.tabTitle, meta.title);
   setText(refs.tabDesc, meta.desc);
-  setText(refs.chartTitle, meta.chart);
+  setText(refs.demoLabel, meta.demo);
 
   const icon = document.createElementNS(SVG_NS, 'svg');
   icon.setAttribute('viewBox', '0 0 24 24');
@@ -585,18 +654,21 @@ function renderTab(tab: UiModuleKey): void {
   refs.tabIcon.innerHTML = '';
   refs.tabIcon.appendChild(icon);
 
-  refs.kpiGrid.innerHTML = '';
-  meta.kpis.forEach((name) => {
-    const card = document.createElement('div');
-    card.className = 'ui-kpi';
-    const label = document.createElement('div');
-    label.className = 'ui-kpi-label';
-    label.textContent = name;
-    const skeleton = document.createElement('div');
-    skeleton.className = 'ui-kpi-skeleton';
-    card.append(label, skeleton);
-    refs?.kpiGrid.appendChild(card);
-  });
+  if (panels) {
+    (Object.keys(panels) as UiModuleKey[]).forEach((key) => {
+      const panel = panels?.[key];
+      if (!panel) return;
+      const active = key === meta.key;
+      panel.el.hidden = !active;
+      panel.el.classList.toggle('is-active', active);
+      if (active) {
+        panel.update(getFeed());
+        panel.activate();
+      } else {
+        panel.deactivate();
+      }
+    });
+  }
 }
 
 /* ------------------------------------------------------------
@@ -707,6 +779,15 @@ function setDrawerOpen(open: boolean): void {
   refs.drawer.classList.toggle('is-open', open);
   refs.drawer.setAttribute('aria-hidden', String(!open));
   refs.drawerToggle.setAttribute('aria-expanded', String(open));
+
+  // 抽屉展开后图表容器才真正出现在视口内，等一帧 + 等过渡结束各补一次 resize
+  if (open) {
+    window.requestAnimationFrame(() => panels?.[state.activeTab]?.activate());
+    if (drawerResizeTimer !== undefined) window.clearTimeout(drawerResizeTimer);
+    drawerResizeTimer = window.setTimeout(() => {
+      if (state.drawerOpen) panels?.[state.activeTab]?.activate();
+    }, 380);
+  }
 }
 
 /* ------------------------------------------------------------
@@ -738,10 +819,6 @@ function buildTabs(): string {
       `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tab.icon}</svg>` +
       `<span>${tab.label}</span></button>`,
   ).join('');
-}
-
-function buildChartBars(): string {
-  return '<i></i>'.repeat(11);
 }
 
 function buildShellHtml(): string {
@@ -833,24 +910,37 @@ function buildShellHtml(): string {
           <div class="ui-tab-icon" id="ui-tab-icon" aria-hidden="true"></div>
           <div class="ui-tab-copy">
             <h3 id="ui-tab-title">安全监测</h3>
-            <p id="ui-tab-desc">烟雾、燃气、报警与疏散路径的实时态势。</p>
+            <p id="ui-tab-desc">烟雾、燃气、防火门、应急照明与疏散路线的实时态势。</p>
           </div>
-          <span class="ui-phase-chip">阶段二</span>
+          <span class="ui-phase-chip">实时演示</span>
         </div>
 
-        <div class="ui-kpi-grid" id="ui-kpi-grid"></div>
-
-        <div class="ui-chart-placeholder" aria-hidden="true">
-          <div class="ui-chart-bars">${buildChartBars()}</div>
-          <strong>ECharts 图表位</strong>
-          <span id="ui-chart-title">安全告警趋势</span>
-          <span class="ui-chart-note">阶段二订阅 metrics:update 后填充真实数据</span>
+        <div class="ui-tab-actions">
+          <button type="button" class="ui-demo-btn" id="ui-demo-btn"
+            title="触发当前面板的一键演示">
+            <span class="ui-demo-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 5v14l11-7Z" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <span class="ui-demo-copy">
+              <strong>一键演示</strong>
+              <small id="ui-demo-label">模拟厨房火灾并疏散</small>
+            </span>
+          </button>
+          <button type="button" class="ui-reset-btn" id="ui-reset-btn"
+            title="恢复当前面板默认状态">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10a8 8 0 1 1 2.3 5.6"/>
+              <path d="M4 4v6h6"/>
+            </svg>
+            <span>重置</span>
+          </button>
         </div>
 
-        <p class="ui-tab-note">
-          当前为阶段一骨架：四个 Tab 与抽屉开合已可用，指标卡和图表将在阶段二接入
-          <code>metrics:update</code> 与 ECharts。
-        </p>
+        <div class="ui-panel-stack" id="ui-panel-stack"></div>
       </div>
 
       <footer class="ui-drawer-foot">
@@ -952,8 +1042,10 @@ function bindShell(): HudRefs {
   const tabIcon = requireElement<HTMLElement>('ui-tab-icon');
   const tabTitle = requireElement<HTMLElement>('ui-tab-title');
   const tabDesc = requireElement<HTMLElement>('ui-tab-desc');
-  const kpiGrid = requireElement<HTMLElement>('ui-kpi-grid');
-  const chartTitle = requireElement<HTMLElement>('ui-chart-title');
+  const panelStack = requireElement<HTMLElement>('ui-panel-stack');
+  const demoButton = requireElement<HTMLButtonElement>('ui-demo-btn');
+  const demoLabel = requireElement<HTMLElement>('ui-demo-label');
+  const resetButton = requireElement<HTMLButtonElement>('ui-reset-btn');
   const sun = requireElement<HTMLInputElement>('ui-sun');
   const sunVal = requireElement<HTMLElement>('ui-sun-val');
   const qualityGroup = requireElement<HTMLElement>('ui-quality-group');
@@ -994,8 +1086,10 @@ function bindShell(): HudRefs {
     tabIcon,
     tabTitle,
     tabDesc,
-    kpiGrid,
-    chartTitle,
+    panelStack,
+    demoButton,
+    demoLabel,
+    resetButton,
     sun,
     sunVal,
     qualityGroup,
@@ -1008,6 +1102,30 @@ function bindShell(): HudRefs {
     pickMeta,
     pickClose,
   };
+
+  /* ---- 阶段二：创建四个业务面板，默认只显示当前 Tab ---- */
+  panels = {
+    safety: createSafetyPanel(),
+    comfort: createComfortPanel(),
+    green: createGreenPanel(),
+    smart: createSmartPanel(),
+  };
+  (Object.keys(panels) as UiModuleKey[]).forEach((key) => {
+    const panel = panels?.[key];
+    if (!panel) return;
+    const active = key === state.activeTab;
+    panel.el.hidden = !active;
+    panel.el.classList.toggle('is-active', active);
+    panelStack.appendChild(panel.el);
+  });
+
+  /* ---- 一键演示 / 重置：统一走 interaction:trigger ---- */
+  demoButton.addEventListener('click', () => {
+    uiBridge.triggerModule(state.activeTab, 'demo');
+  });
+  resetButton.addEventListener('click', () => {
+    uiBridge.triggerModule(state.activeTab, 'reset');
+  });
 
   /* ---- 剖面切换：本地回调（contract 缺 section:request） ---- */
   sectionGroup.addEventListener('click', (event) => {
@@ -1061,16 +1179,27 @@ function bindShell(): HudRefs {
     });
   });
 
-  /* ---- 太阳高度角 / 画质：本地回调 ---- */
-  sun.addEventListener('pointerdown', () => uiBridge.setSunInteraction(true));
-  sun.addEventListener('pointerup', () => uiBridge.setSunInteraction(false));
-  sun.addEventListener('pointercancel', () => uiBridge.setSunInteraction(false));
-  sun.addEventListener('change', () => uiBridge.setSunInteraction(false));
-  sun.addEventListener('blur', () => uiBridge.setSunInteraction(false));
+  /* ---- 太阳高度角 / 画质 ---- */
+  const endFooterSun = (): void => {
+    if (!footerSunActive) return;
+    footerSunActive = false;
+    uiBridge.setSunInteraction(false);
+  };
+  sun.addEventListener('pointerdown', () => {
+    if (footerSunActive) return;
+    footerSunActive = true;
+    uiBridge.setSunInteraction(true);
+  });
+  sun.addEventListener('change', endFooterSun);
+  sun.addEventListener('blur', endFooterSun);
+  window.addEventListener('pointerup', endFooterSun);
+  window.addEventListener('pointercancel', endFooterSun);
   sun.addEventListener('input', () => {
     const deg = Number(sun.value);
     sunVal.textContent = `${deg}°`;
-    uiBridge.setSunElevation(deg);
+    // 统一进入 mockFeed，再经 Hud 的 feed 订阅调用 uiBridge.setSunElevation，
+    // 避免底部滑块与舒适面板时间滑块各自维护一份太阳角。
+    uiBridge.triggerModule('comfort', 'setSunElevation', { deg });
   });
 
   qualityGroup.addEventListener('click', (event) => {
@@ -1102,6 +1231,34 @@ function bindShell(): HudRefs {
 }
 
 /* ------------------------------------------------------------
+ * Mock 数据 → 面板 / 太阳高度角
+ * ------------------------------------------------------------ */
+
+function renderFeed(feed: FeedSnapshot): void {
+  if (panels) {
+    (Object.keys(panels) as UiModuleKey[]).forEach((key) => {
+      panels?.[key]?.update(feed);
+    });
+  }
+
+  const deg = feed.comfort.sunElevation;
+  if (!footerSunActive && document.activeElement !== refs?.sun && refs) {
+    const rounded = Math.round(deg);
+    refs.sun.value = String(rounded);
+    refs.sunVal.textContent = `${rounded}°`;
+  }
+
+  // 第一次快照只记录，不覆盖 core 的初始太阳角（55°）
+  if (lastFeedSun === null) {
+    lastFeedSun = deg;
+    return;
+  }
+  if (Math.abs(deg - lastFeedSun) < 0.05) return;
+  lastFeedSun = deg;
+  uiBridge.setSunElevation(deg);
+}
+
+/* ------------------------------------------------------------
  * 对外工厂：保持 main.ts 的调用签名
  * ------------------------------------------------------------ */
 
@@ -1114,6 +1271,12 @@ export function createHud(handlers: HudHandlers, opts: { fallback?: boolean } = 
     onSunElevation: handlers.onSunElevation,
     onSunDrag: handlers.onSunDrag,
     onQuality: handlers.onQuality,
+    onModuleAction: (module, action, data) => {
+      // 阶段二没有 3/4 号真实模块时，先由 mockFeed 产生联动反馈；
+      // 将来 main.ts 接管 interaction:trigger 后，这里的本地回调可删。
+      dispatchModuleAction(module, action, data);
+      handlers.onModuleAction?.(module, action, data);
+    },
     onOpenPanel: (tab) => {
       renderTab(tab);
       setDrawerOpen(true);
@@ -1121,6 +1284,11 @@ export function createHud(handlers: HudHandlers, opts: { fallback?: boolean } = 
   });
 
   r.fallbackBadge.hidden = opts.fallback !== true;
+
+  /* ---- 启动 Mock 数据并订阅（幂等，HMR/重复调用安全）---- */
+  startMockFeed();
+  if (!feedUnsub) feedUnsub = subscribeFeed(renderFeed);
+  renderFeed(getFeed());
 
   return {
     setFpvActive,
