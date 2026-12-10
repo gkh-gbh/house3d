@@ -7,6 +7,8 @@
 > 当前状态：`public/assets/manifest.json` 的 `models` 为空，页面回退到 `src/scene/PlaceholderHouse.ts` 的程序化占位场景。
 >
 > **2026-12-09 更新：** 1 号 `feat/core` @ `4677791` 已修复本文第一~四节的全部问题，并把 9 个反向控制事件补进 `CONTRACT.md` v0.5 与 `src/core/EventBus.ts`。本文保留为问题档案，复验方法见 `CORE-UPDATE.md` §4。
+>
+> **2026-12-10 更新：** 新增第五节，记录用户实测发现的剖面联动与第一人称指针锁问题，均归 1 号处理；5 号只完成了 UI 状态灯移除与文案提示。
 
 ---
 
@@ -185,3 +187,98 @@ this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, min.z + 0
 3. 拖动太阳滑块时阴影实时跟手，低角度阴影清晰；✅（1024² 实时更新 + IBL 联动）
 4. `uiBridge.ts` 已改为总线优先，本地回调只用于 UI 状态同步；✅
 5. `npx tsc --noEmit` 与 `npm run build` 零报错；✅（2026-12-10 合并后复验）
+
+---
+
+## 五、2026-12-10 用户实测新增问题（待 1 号处理）
+
+### 1. 剖面「隐藏南墙」会连带隐藏屋顶
+
+**归属：** 1 号（`src/core/Section.ts`）。
+
+**现象：**
+
+- 顶栏点「隐藏南墙」后，屋顶和南墙同时消失；
+- UI 按钮本身只请求 `section:request { level: 'no-wall' }`，没有额外操作屋顶。
+
+**根因：**
+
+`Section.setLevel()` 把 `no-wall` 当作「非 full 状态」处理：
+
+- 动画结束回调中无条件执行 `if (this.roof) this.roof.visible = false`；
+- 如果屋顶已经不可见，早退分支也直接按 `level !== 'no-wall'` 设置南墙显隐；
+- 因此当前 `no-wall` 的真实语义是「隐藏屋顶 + 南墙」，与按钮文案不一致。
+
+**期望：**
+
+屋顶与南墙应能独立控制。建议二选一：
+
+- **A. 保持三档，但修正语义**：`no-wall` 只隐藏 `SEC_Wall_South`，屋顶保持可见；如需「屋顶 + 南墙」再新增第四档。
+- **B. 改为独立开关**：`section:request` 载荷改为 `{ roof: boolean; southWall: boolean }`，同步更新 `SectionLevel`、`EventBus`、`CONTRACT.md` 与 UI。
+
+**UI 侧已做：**
+
+- 移除顶栏剖面按钮右侧的绿色状态灯；
+- 当前状态只通过对应按钮的 `is-active` 高亮表达；
+- 「隐藏南墙」的 tooltip 已注明当前 core 会连带隐藏屋顶，待 1 号修复后恢复为独立文案。
+
+**2026-12-10 补充需求（用户确认）：**
+
+- 「隐藏屋顶」和「隐藏南墙」必须是两个独立开关，可以同时生效；
+- 两者同时隐藏时，两个按钮同时高亮；
+- 点击已经发亮的按钮会直接反转状态：按钮变灰，并恢复对应构件；
+- 两者都灰 = 完整显示，不需要额外的「完整」状态按钮。
+
+**建议的契约扩展（4 态，改动最小）：**
+
+```ts
+export type SectionLevel = 'full' | 'no-roof' | 'no-wall' | 'no-roof-no-wall';
+```
+
+对应关系：
+
+| 状态 | 屋顶 | 南墙 | UI |
+|---|---|---|---|
+| `full` | 显示 | 显示 | 两个按钮都灰 |
+| `no-roof` | 隐藏 | 显示 | 只亮「隐藏屋顶」 |
+| `no-wall` | 显示 | 隐藏 | 只亮「隐藏南墙」 |
+| `no-roof-no-wall` | 隐藏 | 隐藏 | 两个按钮同时亮 |
+
+`Section.setLevel()` 需要按上表分别设置 `SEC_Roof` / `SEC_Wall_South` 的可见性；`section:set` 回执仍返回同一个 `SectionLevel`。如果 1 号更倾向独立布尔载荷，也可以改成 `{ roof: boolean; southWall: boolean }`，但需要同步 `CONTRACT.md`、`EventBus.ts` 和 UI。
+
+> 5 号当前**暂不**把 UI 改成双开关，因为向现有 core 发送不存在的 level 会导致状态不一致；等 4 态契约落地后，UI 再一次性切换为「两个独立开关 + 同时高亮 + 点击反转」。
+
+---
+
+### 2. 第一人称锁定鼠标后无法退出，且 FPV 定位模糊
+
+**归属：** 1 号（`src/core/CameraRig.ts`）。
+
+**现象：**
+
+- 非第一人称下也能用 WASD 平移、空格上升、Shift 下降，轨道视角不再锁定焦点；
+- 进入第一人称后鼠标被 Pointer Lock 锁定，移动鼠标会持续旋转视角；
+- 按 `Esc` 无法稳定退出第一人称，严重时完全卡在 FPV；
+- 第一人称的 `free` 模式还允许空格 / Shift 升降，与「沉浸式参观」定位冲突。
+
+**根因（按代码定位）：**
+
+1. **Pointer Lock 事件绑错目标**：`bindInputEvents()` 与 `dispose()` 都把 `pointerlockchange` 绑在 `this.canvas` 上，但该事件由 `document` 派发。浏览器按 `Esc` 释放指针锁后，`onPointerLockChange` 不会触发，`mode` 仍停留在 `free` / `visit`。
+2. **Esc 被浏览器优先消费**：Pointer Lock 激活时 `Esc` 先用于释放鼠标锁，页面 `keydown` 不一定收到；释放后若没有 `document` 级兜底，就会表现为「视角不动但仍是第一人称」。
+3. **轨道模式可自由漫游**：`stepOrbitPan()` 中 `readMoveDirection()` + `readVerticalAxis()` 会平移 `orbit.target`，空格 / Shift 直接升降，破坏了「轨道锁定焦点」的预期。
+4. **FPV 有两种模式**：`free` 可用空格 / Shift 飞升，`visit` 才固定视高并启用墙体碰撞，用户无法从 UI 区分两者。
+
+**建议修复：**
+
+- 把 `pointerlockchange` / `pointerlockerror` 监听改到 `document`，释放锁时强制 `setMode('orbit')` 并同步 UI；
+- `Esc` 处理无条件 `setMode('orbit')`，并在 `dispose` 时确保释放指针锁；
+- 轨道模式移除空格 / Shift / WASD 的自由漫游，只保留围绕焦点的旋转、缩放和平移；
+- 第一人称只保留一个「地面参观」模式：固定眼高约 `1.6m`，禁用空格 / Shift 升降，始终启用墙体碰撞；
+- 如仍需自由飞行，建议单独做成调试开关，不要混在第一人称里。
+
+**验收标准：**
+
+1. 任意状态下按 `Esc` 都能退出第一人称，鼠标锁释放，视角不再跟随鼠标；
+2. 非第一人称下 WASD / 空格 / Shift 不再移动相机；
+3. 第一人称下无法通过空格 / Shift 改变高度，始终贴地；
+4. 退出后顶栏「第一人称」按钮高亮状态与实际相机模式一致。
