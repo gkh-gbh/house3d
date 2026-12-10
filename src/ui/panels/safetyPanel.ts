@@ -75,7 +75,7 @@ export function createSafetyPanel(): PanelHandle {
     h(
       'p',
       'ui-panel-note',
-      '演示按钮通过 uiBridge.triggerModule 发出 interaction:trigger；1 号登记该事件后，只需把 uiBridge 中的本地回调替换为 bus.emit，面板无需改动。',
+      '演示按钮通过 uiBridge.triggerModule 发出已登记的 interaction:trigger；3/4 号模块实现 onAction 后即可直接响应，未接入期间由本地 Mock 给出联动反馈。',
     ),
   );
 

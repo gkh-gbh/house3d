@@ -5,10 +5,14 @@
 > 分支：`feat/ui`
 >
 > 当前状态：`public/assets/manifest.json` 的 `models` 为空，页面回退到 `src/scene/PlaceholderHouse.ts` 的程序化占位场景。
+>
+> **2026-12-09 更新：** 1 号 `feat/core` @ `4677791` 已修复本文第一~四节的全部问题，并把 9 个反向控制事件补进 `CONTRACT.md` v0.5 与 `src/core/EventBus.ts`。本文保留为问题档案，复验方法见 `CORE-UPDATE.md` §4。
 
 ---
 
-## 一、需要 1 号修复的渲染 / 场景问题
+## 一、渲染 / 场景问题（已全部修复）
+
+> 状态：1 号 @ `4677791` 已按本清单修复，`scripts/smoke.mjs` 43 项断言通过。以下保留原始分析与建议，便于 2 号接入真实 glb 后对照复验。
 
 ### 1. 占位场景衣柜与床穿模
 
@@ -141,27 +145,27 @@ this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, min.z + 0
 
 ---
 
-## 二、需要 1 号补充的 EventBus 反向控制事件
+## 二、EventBus 反向控制事件（已全部登记，CONTRACT v0.5）
 
-当前 `src/core/EventBus.ts` 已登记：
+1 号 @ `4677791` 已在 `src/core/EventBus.ts` 登记下列全部事件，`uiBridge.ts` 已切换为「总线优先」：已登记事件直接 `bus.emit`，`main.ts` 注入的本地回调仅保留用于 UI 状态同步（重复调用在 core 侧均有幂等早退）。
 
 - `camera:preset`（UI → core）✅
-- `mode:set`（3 → all，方向正确）✅
-- `section:set` 是 core → UI 的完成通知，不能作为 UI 反向请求 ❌
+- `mode:set`（3 → all）✅
+- `section:set` 仍是 core → UI 的完成通知，UI 发起切换用 `section:request` ✅
 
-阶段一 `src/ui/uiBridge.ts` 暂时走本地回调，1 号补完事件后只需单点替换。
-
-| 建议事件 | payload | 用途 | 当前临时通道 |
+| 事件 | payload | 用途 | 消费方 |
 |---|---|---|---|
-| `section:request` | `{ level: SectionLevel }` | UI 请求切换剖面；与 `section:set` 区分请求/完成 | `main.ts onSection → Section.setLevel()` |
-| `fpv:set` | `{ enabled: boolean }` | 第一人称开关 | `main.ts onFpv → CameraRig.setFpv()` |
-| `env:sun-elevation` | `{ deg: number }` | 太阳高度角 | `main.ts onSunElevation` |
-| `env:interaction` | `{ active: boolean }` | 拖动开始/结束，冻结或降级阴影 | `main.ts onSunDrag` |
-| `quality:set` | `{ quality: 'high' \| 'low' }` | 现场画质降档 | `main.ts onQuality` |
-| `interaction:trigger` | `{ module: 'safety' \| 'comfort' \| 'green' \| 'smart', action: string, data?: object }` | 阶段二抽屉按钮触发 3/4 号模块 | `uiBridge.onModuleAction` |
-| `ui:panel` | `{ tab: ..., open: boolean }` | 3/4 号触发交互后自动打开对应 Tab | `uiBridge.onOpenPanel` |
+| `section:request` | `{ level: SectionLevel }` | 请求切换剖面；`section:set` 为完成回执 | `Section` |
+| `fpv:set` | `{ enabled: boolean }` | 第一人称开关 | `CameraRig` |
+| `camera:mode` | `{ mode: 'orbit' \| 'free' \| 'visit' }` | 三档相机（轨道 / 自由漫游 / 参观） | `CameraRig` |
+| `view:interior-walls` | `{ hidden: boolean }` | 隐藏内墙（参观模式） | `CameraRig` |
+| `env:sun-elevation` | `{ deg: number }` | 太阳高度角 | `Environment` |
+| `env:interaction` | `{ active: boolean }` | 拖动开始/结束（成对，阴影降分辨率实时跟手） | `Environment` |
+| `quality:set` | `{ quality: 'high' \| 'low' }` | 现场画质降档 | `Engine` + `Environment` |
+| `interaction:trigger` | `{ module, action, data? }` | 抽屉按钮触发 3/4 号模块 | `ModuleHost` |
+| `ui:panel` | `{ tab, open }` | 3/4 号触发交互后自动打开对应 Tab | `Hud`（`bus.on`） |
 
-新增事件必须同时修改 `CONTRACT.md` 与 `src/core/EventBus.ts`，否则 TypeScript 编译不通过。
+> 3/4 号模块实现 `onAction(action, data)` 后，`interaction:trigger` 即可直接驱动；未注册模块时 `ModuleHost` 只打印一条 warn。
 
 ---
 
@@ -174,10 +178,10 @@ this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, min.z + 0
 
 ---
 
-## 四、验收标准
+## 四、验收标准（1 号侧 2~5 项已完成，等待 2 号 glb 接入后复验）
 
-1. 两个卧室的衣柜与床不再相交；
-2. 选中任意可拾取物体时，只有当前物体高亮，其他物体颜色不变；
-3. 拖动太阳滑块时阴影跟手，或 UI 明确提示“松手更新阴影”，且低角度阴影可见；
-4. 上述 EventBus 事件登记后，`uiBridge.ts` 中的本地回调可替换为 `bus.emit`，UI 无需改组件；
-5. `npx tsc --noEmit` 与 `npm run build` 零报错。
+1. 两个卧室的衣柜与床不再相交（真实 glb 接入后由 2 号保证）；
+2. 选中任意可拾取物体时，只有当前物体高亮，其他物体颜色不变；✅（写时复制，smoke 9 项）
+3. 拖动太阳滑块时阴影实时跟手，低角度阴影清晰；✅（1024² 实时更新 + IBL 联动）
+4. `uiBridge.ts` 已改为总线优先，本地回调只用于 UI 状态同步；✅
+5. `npx tsc --noEmit` 与 `npm run build` 零报错；✅（2026-12-10 合并后复验）

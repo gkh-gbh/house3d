@@ -1,26 +1,33 @@
 import { bus } from '../core/EventBus';
-import type { QualityLevel, SceneMode, SectionLevel } from '../core/types';
+import type { CameraMode, QualityLevel, SceneMode, SectionLevel } from '../core/types';
 
 /* ============================================================
  * UI → 其他岗位 的指令桥
  *
- * 为什么要有这一层：
- *   1. 事件总线上「已登记且方向正确」的指令，统一从这里 bus.emit，
- *      UI 组件里不再直接写事件名，将来改协议只改这一个文件。
- *   2. 还没有在 EventBus.ts 登记的反向控制指令（例如剖面请求、
- *      FPV、太阳角、画质、3/4 号交互触发），先走 main.ts 传进来的
- *      本地回调，并打 console.debug 作为「待补契约」的显式标记。
- *      1 号补完事件后，只需把对应函数体换成 bus.emit，UI 不用动。
+ * 1 号在 v0.2 / v0.3（feat/core 4677791）已把反向控制事件全部登记，
+ * 所以这里从「本地回调 + console.debug」升级为「总线优先」：
+ *
+ *   - 已登记事件：直接 bus.emit，由 core / 3/4 号模块自行受理；
+ *     core 侧（Section / CameraRig / Environment / Engine）均已订阅，
+ *     不再重复调用 main.ts 注入的本地回调，避免同一次操作执行两遍。
+ *   - interaction:trigger 仍保留本地回调：3/4 号模块还没实现 onAction 时，
+ *     由 Hud 注入的 mockFeed 先给出联动反馈；模块接上后没有副作用。
+ *   - requestPanel 不 emit：`ui:panel` 是 3/4 号 → UI 的通知事件，
+ *     由 Hud 直接 bus.on 消费；这里只保留外部代码主动调用的本地入口。
  *
  * 边界提醒：
  *   - 本文件只允许 import '../core/EventBus' 与 '../core/types'。
  *   - 不要在这里 import main.ts / core 内部实现。
  * ============================================================ */
 
-/** 右侧抽屉的四个业务 Tab，与 3/4 号的模块职责对应 */
+/** 右侧抽屉的四个业务 Tab，与 3/4 号的模块职责对应（与 core InteractionModuleKey 对齐） */
 export type UiModuleKey = 'safety' | 'comfort' | 'green' | 'smart';
 
-/** main.ts 当前能提供的本地回调（都是尚未登记为总线事件的指令） */
+/**
+ * main.ts 注入的本地回调。
+ * 现阶段只有 onModuleAction（Mock 过渡）与 onOpenPanel（外部代码主动开面板）在用，
+ * 其余字段保留是为了 main.ts 的调用签名稳定与将来 HMR 调试。
+ */
 export interface UiBridgeHandlers {
   onSection?: (level: SectionLevel) => void;
   onFpv?: (on: boolean) => void;
@@ -35,153 +42,83 @@ export interface UiBridgeHandlers {
   onOpenPanel?: (tab: UiModuleKey) => void;
 }
 
-/** 缺失的反向控制事件清单：阶段一先本地回调，等 1 号补进 EventBus */
-export interface MissingReverseEvent {
-  /** 建议的事件名（新增时必须同步 CONTRACT.md 与 EventBus.ts） */
-  event: string;
-  /** 建议的 payload */
-  payload: string;
-  /** 为什么现有事件不够用 */
-  reason: string;
-  /** 阶段一的临时通道 */
-  fallback: string;
-}
-
-export const MISSING_REVERSE_EVENTS: readonly MissingReverseEvent[] = [
-  {
-    event: 'section:request',
-    payload: '{ level: SectionLevel }',
-    reason:
-      '现有 section:set 是 core → UI 的「已切换完成」通知，方向相反；UI 直接 emit 只会改按钮状态，Section 不会真的切剖面。',
-    fallback: 'main.ts 的 onSection → Section.setLevel()',
-  },
-  {
-    event: 'fpv:set',
-    payload: '{ enabled: boolean }',
-    reason: '第一人称漫游需要 UI 主动开关，现有契约没有反向事件。',
-    fallback: 'main.ts 的 onFpv → CameraRig.setFpv()',
-  },
-  {
-    event: 'env:sun-elevation',
-    payload: '{ deg: number }',
-    reason: '太阳高度角滑块需要驱动 Environment，现有总线没有该事件。',
-    fallback: 'main.ts 的 onSunElevation → Environment.setSunElevation()',
-  },
-  {
-    event: 'env:interaction',
-    payload: '{ active: boolean }',
-    reason:
-      '拖动太阳滑块时要冻结阴影贴图更新（beginInteraction / endInteraction），缺少成对的反向事件。',
-    fallback: 'main.ts 的 onSunDrag → Environment.beginInteraction/endInteraction',
-  },
-  {
-    event: 'quality:set',
-    payload: "{ quality: 'high' | 'low' }",
-    reason: '画质降档是现场保命能力，UI 需要主动切换，当前只能走本地回调。',
-    fallback: 'main.ts 的 onQuality → applyQuality() + engine.resize()',
-  },
-  {
-    event: 'interaction:trigger',
-    payload: "{ module: 'safety' | 'comfort' | 'green' | 'smart', action: string, data?: Record<string, unknown> }",
-    reason:
-      '阶段二抽屉里的按钮要触发 3/4 号模块（如开启烟雾模拟、切换热力图），目前没有统一的反向触发事件。',
-    fallback: 'uiBridge.onModuleAction 本地回调 + console.debug',
-  },
-  {
-    event: 'ui:panel',
-    payload: "{ tab: 'safety' | 'comfort' | 'green' | 'smart', open: boolean }",
-    reason: '3/4 号在场景里触发交互后，可能需要 UI 自动打开对应 Tab 展示数据；当前无事件。',
-    fallback: 'uiBridge.onOpenPanel 本地回调',
-  },
-];
-
 let handlers: UiBridgeHandlers = {};
-let warned = false;
 
 /**
  * 由 Hud 在初始化时注入 main.ts 提供的本地回调。
- * 阶段二 1 号补完事件后，可以把这些回调逐步删掉。
+ * 只做「总线之外」的 UI 状态同步与 Mock 过渡，不再承担发起控制指令的职责。
  */
 export function configureUiBridge(next: UiBridgeHandlers): void {
   handlers = { ...handlers, ...next };
 }
 
-function missing(event: string, detail: Record<string, unknown>): void {
-  if (!warned) {
-    warned = true;
-    console.debug(
-      '[uiBridge] 以下反向控制事件尚未在 EventBus.ts 登记，暂时走本地回调：' +
-        MISSING_REVERSE_EVENTS.map((e) => e.event).join(', '),
-    );
-  }
-  console.debug(`[uiBridge] ${event}（本地回调）`, detail);
-}
-
-/* ------------------------------------------------------------
- * 已登记事件：直接总线转发
- * ------------------------------------------------------------ */
-
 export const uiBridge = {
-  /** ✔ 已登记：UI → core，切预设视点 */
+  /** ✔ camera:preset（UI → core） */
   requestPreset(name: string): void {
     bus.emit('camera:preset', { name });
   },
 
-  /**
-   * ✔ 已登记：3 → all，切换回家/观影/睡眠/离家。
-   * 注意：CONTRACT 里 mode:set 的方向就是反向控制，可以直接 emit。
-   */
+  /** ✔ mode:set（3 → all）：回家 / 观影 / 睡眠 / 离家 */
   setMode(mode: SceneMode): void {
     bus.emit('mode:set', { mode });
   },
 
-  /* ----------------------------------------------------------
-   * 以下为「待 1 号补契约」的指令：先本地回调，后续单点替换
-   * ---------------------------------------------------------- */
-
-  /** ✘ 待登记 section:request：请求切换剖面层级 */
+  /** ✔ section:request：请求切换剖面（section:set 是完成回执） */
   requestSection(level: SectionLevel): void {
-    missing('section:request', { level });
-    handlers.onSection?.(level);
+    bus.emit('section:request', { level });
   },
 
-  /** ✘ 待登记 fpv:set：第一人称开关 */
+  /** ✔ fpv:set：第一人称开关；Hud 按钮态由主循环轮询同步 */
   setFpv(enabled: boolean): void {
-    missing('fpv:set', { enabled });
-    handlers.onFpv?.(enabled);
+    bus.emit('fpv:set', { enabled });
   },
 
-  /** ✘ 待登记 env:sun-elevation：太阳高度角 */
+  /** ✔ camera:mode：直接指定 orbit / free / visit（优先于 fpv:set） */
+  setCameraMode(mode: CameraMode): void {
+    bus.emit('camera:mode', { mode });
+  },
+
+  /** ✔ view:interior-walls：隐藏内墙（参观模式看房时用） */
+  setInteriorWalls(hidden: boolean): void {
+    bus.emit('view:interior-walls', { hidden });
+  },
+
+  /** ✔ env:sun-elevation：太阳高度角 */
   setSunElevation(deg: number): void {
-    missing('env:sun-elevation', { deg });
-    handlers.onSunElevation?.(deg);
+    bus.emit('env:sun-elevation', { deg });
   },
 
-  /** ✘ 待登记 env:interaction：拖动开始/结束（冻结阴影重算） */
+  /** ✔ env:interaction：拖动开始/结束（成对；core 侧有幂等保护） */
   setSunInteraction(active: boolean): void {
-    missing('env:interaction', { active });
-    handlers.onSunDrag?.(active);
+    bus.emit('env:interaction', { active });
   },
 
-  /** ✘ 待登记 quality:set：画质档位 */
+  /** ✔ quality:set：画质档位（Engine 负责 applyQuality + resize） */
   setQuality(quality: QualityLevel): void {
-    missing('quality:set', { quality });
-    handlers.onQuality?.(quality);
+    bus.emit('quality:set', { quality });
   },
 
-  /** ✘ 待登记 interaction:trigger：触发 3/4 号交互模块 */
+  /**
+   * ✔ interaction:trigger：触发 3/4 号模块的一次性动作。
+   * 过渡期 3/4 号还没实现 onAction 时，Hud 注入的本地回调会让 mockFeed 先给出反馈；
+   * 模块注册后同一事件会被 ModuleHost 路由过去（未注册模块会在控制台 warn）。
+   */
   triggerModule(
     module: UiModuleKey,
     action: string,
     data?: Record<string, unknown>,
   ): void {
-    missing('interaction:trigger', { module, action, data });
+    bus.emit('interaction:trigger', { module, action, data });
     handlers.onModuleAction?.(module, action, data);
   },
 
-  /** ✘ 待登记 ui:panel：外部要求 UI 打开/切换到某个业务 Tab */
+  /**
+   * 外部代码（UI 内部调试 / 将来的 Vue 面板）要求打开某个业务 Tab。
+   * 注意：这不 emit `ui:panel`——那个事件的方向是 3/4 号 → UI，
+   * 由 Hud 用 bus.on('ui:panel') 消费，emit 反过来会造成回环。
+   */
   requestPanel(tab: UiModuleKey, open = true): void {
-    missing('ui:panel', { tab, open });
+    if (!open) return;
     handlers.onOpenPanel?.(tab);
   },
 };

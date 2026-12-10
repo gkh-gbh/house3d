@@ -57,7 +57,7 @@ export function createComfortPanel(): PanelHandle {
   const timeHint = h(
     'p',
     'ui-time-hint',
-    '拖动时阴影按 1 号策略冻结，松手补算；高度角与拖动状态通过 uiBridge 联动。',
+    '拖动时阴影降到 1024² 但实时跟手，松手恢复 2048²；高度角与拖动状态通过 env:sun-elevation / env:interaction 联动。',
   );
 
   timeBlock.body.append(timeHead, slider, scale, timeHint);
