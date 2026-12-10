@@ -209,6 +209,7 @@ let feedUnsub: (() => void) | null = null;
 let lastFeedSun: number | null = null;
 let footerSunActive = false;
 let drawerResizeTimer: number | undefined;
+let panelBusBound = false;
 
 interface LoadingRefs {
   el: HTMLElement;
@@ -334,7 +335,7 @@ function ensureLoading(): LoadingRefs {
         <span id="ui-loading-file">等待资源……</span>
       </div>
     </div>
-    <p class="ui-loading-tip">拖拽旋转 · 滚轮缩放 · 点击构件查看信息 · 空格进入第一人称</p>
+    <p class="ui-loading-tip">拖拽旋转 · 滚轮缩放 · 点击构件查看信息 · Esc 切换第一人称</p>
   `;
   root.appendChild(el);
 
@@ -854,7 +855,8 @@ function buildShellHtml(): string {
         </div>
       </div>
 
-      <button type="button" class="ui-top-action" id="ui-fpv" aria-pressed="false">
+      <button type="button" class="ui-top-action" id="ui-fpv" aria-pressed="false"
+        title="进入 / 退出第一人称（Esc）；第一人称内按 V 切换参观模式">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -1127,7 +1129,7 @@ function bindShell(): HudRefs {
     uiBridge.triggerModule(state.activeTab, 'reset');
   });
 
-  /* ---- 剖面切换：本地回调（contract 缺 section:request） ---- */
+  /* ---- 剖面切换：section:request 已登记，uiBridge 负责总线转发 ---- */
   sectionGroup.addEventListener('click', (event) => {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-level]');
     if (!btn) return;
@@ -1272,8 +1274,8 @@ export function createHud(handlers: HudHandlers, opts: { fallback?: boolean } = 
     onSunDrag: handlers.onSunDrag,
     onQuality: handlers.onQuality,
     onModuleAction: (module, action, data) => {
-      // 阶段二没有 3/4 号真实模块时，先由 mockFeed 产生联动反馈；
-      // 将来 main.ts 接管 interaction:trigger 后，这里的本地回调可删。
+      // 3/4 号暂未实现 onAction：先由 mockFeed 给出联动反馈。
+      // 事件已登记，模块接上后同一 trigger 会同时被 ModuleHost 路由。
       dispatchModuleAction(module, action, data);
       handlers.onModuleAction?.(module, action, data);
     },
@@ -1282,6 +1284,19 @@ export function createHud(handlers: HudHandlers, opts: { fallback?: boolean } = 
       setDrawerOpen(true);
     },
   });
+
+  /* ---- ui:panel（3/4 号 → UI）：外部模块要求打开某个业务 Tab ---- */
+  if (!panelBusBound) {
+    panelBusBound = true;
+    bus.on('ui:panel', ({ tab, open }) => {
+      if (!open) {
+        setDrawerOpen(false);
+        return;
+      }
+      renderTab(tab);
+      setDrawerOpen(true);
+    });
+  }
 
   r.fallbackBadge.hidden = opts.fallback !== true;
 
