@@ -66,7 +66,7 @@ export interface Hud {
 const SECTION_OPTIONS: Array<{ level: SectionLevel; label: string; hint: string }> = [
   { level: 'full', label: '完整', hint: '显示屋顶与全部外墙' },
   { level: 'no-roof', label: '隐藏屋顶', hint: '切掉屋顶观察室内布局' },
-  { level: 'no-wall', label: '隐藏南墙', hint: '同时隐藏屋顶与南墙' },
+  { level: 'no-wall', label: '隐藏南墙', hint: '隐藏南墙；当前 core 实现会同时隐藏屋顶，待 1 号修复' },
 ];
 
 const MODE_OPTIONS: Array<{ mode: SceneMode; label: string }> = [
@@ -222,8 +222,6 @@ interface LoadingRefs {
 interface HudRefs {
   sectionGroup: HTMLElement;
   sectionButtons: HTMLButtonElement[];
-  sectionBadge: HTMLElement;
-  sectionBadgeText: HTMLElement;
   modeGroup: HTMLElement;
   modeButtons: HTMLButtonElement[];
   fpvButton: HTMLButtonElement;
@@ -474,16 +472,12 @@ function bindPointerTracking(): void {
 
 function setSectionActive(level: SectionLevel): void {
   state.section = level;
-  const meta = SECTION_OPTIONS.find((item) => item.level === level);
-  const label = meta?.label ?? '完整';
   if (!refs) return;
   refs.sectionButtons.forEach((btn) => {
     const active = btn.dataset.level === level;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
-  refs.sectionBadge.dataset.level = level;
-  setText(refs.sectionBadgeText, label);
 }
 
 function setModeActive(mode: SceneMode): void {
@@ -843,9 +837,6 @@ function buildShellHtml(): string {
         <div class="ui-seg" id="ui-section-group" role="group" aria-label="剖面层级">
           ${buildSectionButtons()}
         </div>
-        <span class="ui-section-badge" id="ui-section-badge" data-level="full">
-          <i aria-hidden="true"></i><span id="ui-section-badge-text">完整</span>
-        </span>
       </div>
 
       <div class="ui-status-group ui-mode-group">
@@ -1018,8 +1009,6 @@ function bindShell(): HudRefs {
   const sectionButtons = Array.from(
     sectionGroup.querySelectorAll<HTMLButtonElement>('[data-level]'),
   );
-  const sectionBadge = requireElement<HTMLElement>('ui-section-badge');
-  const sectionBadgeText = requireElement<HTMLElement>('ui-section-badge-text');
   const modeGroup = requireElement<HTMLElement>('ui-mode-group');
   const modeButtons = Array.from(modeGroup.querySelectorAll<HTMLButtonElement>('[data-mode]'));
   const fpvButton = requireElement<HTMLButtonElement>('ui-fpv');
@@ -1066,8 +1055,6 @@ function bindShell(): HudRefs {
   refs = {
     sectionGroup,
     sectionButtons,
-    sectionBadge,
-    sectionBadgeText,
     modeGroup,
     modeButtons,
     fpvButton,
