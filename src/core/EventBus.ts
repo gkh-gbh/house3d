@@ -7,6 +7,7 @@ import type {
   SceneManifest,
   SceneMode,
   SectionLevel,
+  SimulationState,
 } from './types';
 
 /* ============================================================
@@ -70,6 +71,8 @@ export type Events = {
     action: string;
     data?: Record<string, unknown>;
   };
+  'simulation:action': { module: InteractionModuleKey; action: string; data?: Record<string, unknown> };
+  'simulation:state': SimulationState;
   /** 要求 UI 打开/切换到某个业务 Tab（3/4 → UI） */
   'ui:panel': { tab: InteractionModuleKey; open: boolean };
 };

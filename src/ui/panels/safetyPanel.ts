@@ -47,7 +47,7 @@ export function createSafetyPanel(): PanelHandle {
   const actions = h('div', 'ui-act-row');
   actions.append(
     createActionButton('火灾报警与疏散', 'danger', () => uiBridge.triggerModule('safety', 'fire')),
-    createActionButton('一键呼叫', 'warn', () => uiBridge.triggerModule('safety', 'call')),
+    createActionButton('模拟呼叫', 'warn', () => uiBridge.triggerModule('safety', 'call')),
     createActionButton('解除警报', 'ghost', () => uiBridge.triggerModule('safety', 'reset')),
   );
   root.appendChild(actions);
@@ -56,11 +56,11 @@ export function createSafetyPanel(): PanelHandle {
   const smokeCard = createStatCard('烟雾浓度', '%obs/m', '阈值 0.80');
   const gasCard = createStatCard('燃气浓度', '%LEL', '阈值 20');
   const alarmCard = createStatCard('火灾报警', '', '声光报警器');
-  const evacCard = createStatCard('疏散路线', '', '西侧楼梯间');
+  const evacCard = createStatCard('疏散路线', '', '客厅南侧入户门');
   stats.append(smokeCard.el, gasCard.el, alarmCard.el, evacCard.el);
   root.appendChild(stats);
 
-  const devices = createBlock('设备联动状态', '点击可拾取场景中的对应构件');
+  const devices = createBlock('设备联动状态', '当前演示情景的设备响应');
   const rows = [
     createStatusRow('烟雾探测器'),
     createStatusRow('燃气阀门'),
@@ -75,7 +75,7 @@ export function createSafetyPanel(): PanelHandle {
     h(
       'p',
       'ui-panel-note',
-      '演示按钮通过 uiBridge.triggerModule 发出已登记的 interaction:trigger；3/4 号模块实现 onAction 后即可直接响应，未接入期间由本地 Mock 给出联动反馈。',
+      '这是住宅火警模拟。触发后可沿地面标记观察通往南侧入户门的演示路线。',
     ),
   );
 

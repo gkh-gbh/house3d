@@ -10,7 +10,6 @@ import type {
   SectionLevel,
 } from '../core/types';
 import {
-  dispatchModuleAction,
   getFeed,
   startMockFeed,
   subscribeFeed,
@@ -45,12 +44,6 @@ export interface HudHandlers {
   onSunElevation: (deg: number) => void;
   onSunDrag: (active: boolean) => void;
   onQuality: (quality: QualityLevel) => void;
-  /** 可选：main.ts 若接管 interaction:trigger，可在这里补充自己的处理 */
-  onModuleAction?: (
-    module: UiModuleKey,
-    action: string,
-    payload?: Record<string, unknown>,
-  ) => void;
 }
 
 export interface Hud {
@@ -64,9 +57,8 @@ export interface Hud {
  * ------------------------------------------------------------ */
 
 const SECTION_OPTIONS: Array<{ level: SectionLevel; label: string; hint: string }> = [
-  { level: 'full', label: '完整', hint: '显示屋顶与全部外墙' },
   { level: 'no-roof', label: '隐藏屋顶', hint: '切掉屋顶观察室内布局' },
-  { level: 'no-wall', label: '隐藏南墙', hint: '隐藏南墙；当前 core 实现会同时隐藏屋顶，待 1 号修复' },
+  { level: 'no-wall', label: '隐藏南墙', hint: '单独显示或隐藏南侧外墙' },
 ];
 
 const MODE_OPTIONS: Array<{ mode: SceneMode; label: string }> = [
@@ -333,7 +325,7 @@ function ensureLoading(): LoadingRefs {
         <span id="ui-loading-file">等待资源……</span>
       </div>
     </div>
-    <p class="ui-loading-tip">拖拽旋转 · 滚轮缩放 · 点击构件查看信息 · Esc 切换第一人称</p>
+    <p class="ui-loading-tip">拖拽旋转 · 滚轮缩放 · 点击构件查看信息 · 点击第一人称参观，Esc 退出</p>
   `;
   root.appendChild(el);
 
@@ -474,7 +466,7 @@ function setSectionActive(level: SectionLevel): void {
   state.section = level;
   if (!refs) return;
   refs.sectionButtons.forEach((btn) => {
-    const active = btn.dataset.level === level;
+    const active = level === 'no-roof-no-wall' || btn.dataset.level === level;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
@@ -530,6 +522,7 @@ function setPresetActive(name: string): void {
  * ------------------------------------------------------------ */
 
 const PRESET_LABELS: Record<string, string> = {
+  cutaway: '户型剖视',
   overview: '整体鸟瞰',
   living: '客厅',
   bedroom1: '主卧',
@@ -847,7 +840,7 @@ function buildShellHtml(): string {
       </div>
 
       <button type="button" class="ui-top-action" id="ui-fpv" aria-pressed="false"
-        title="进入 / 退出第一人称（Esc）；第一人称内按 V 切换参观模式">
+        title="进入地面参观，WASD 或方向键行走，Esc 退出">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -1120,8 +1113,14 @@ function bindShell(): HudRefs {
   sectionGroup.addEventListener('click', (event) => {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-level]');
     if (!btn) return;
-    const level = btn.dataset.level as SectionLevel | undefined;
-    if (!level) return;
+    const bothHidden = state.section === 'no-roof-no-wall';
+    let roofHidden = bothHidden || state.section === 'no-roof';
+    let wallHidden = bothHidden || state.section === 'no-wall';
+    if (btn.dataset.level === 'no-roof') roofHidden = !roofHidden;
+    else wallHidden = !wallHidden;
+    const level = roofHidden
+      ? (wallHidden ? 'no-roof-no-wall' : 'no-roof')
+      : (wallHidden ? 'no-wall' : 'full');
     setSectionActive(level);
     uiBridge.requestSection(level);
   });
@@ -1224,6 +1223,7 @@ function bindShell(): HudRefs {
  * ------------------------------------------------------------ */
 
 function renderFeed(feed: FeedSnapshot): void {
+  bus.emit('simulation:state', feed);
   if (panels) {
     (Object.keys(panels) as UiModuleKey[]).forEach((key) => {
       panels?.[key]?.update(feed);
@@ -1237,12 +1237,7 @@ function renderFeed(feed: FeedSnapshot): void {
     refs.sunVal.textContent = `${rounded}°`;
   }
 
-  // 第一次快照只记录，不覆盖 core 的初始太阳角（55°）
-  if (lastFeedSun === null) {
-    lastFeedSun = deg;
-    return;
-  }
-  if (Math.abs(deg - lastFeedSun) < 0.05) return;
+  if (lastFeedSun !== null && Math.abs(deg - lastFeedSun) < 0.05) return;
   lastFeedSun = deg;
   uiBridge.setSunElevation(deg);
 }
@@ -1260,12 +1255,6 @@ export function createHud(handlers: HudHandlers, opts: { fallback?: boolean } = 
     onSunElevation: handlers.onSunElevation,
     onSunDrag: handlers.onSunDrag,
     onQuality: handlers.onQuality,
-    onModuleAction: (module, action, data) => {
-      // 3/4 号暂未实现 onAction：先由 mockFeed 给出联动反馈。
-      // 事件已登记，模块接上后同一 trigger 会同时被 ModuleHost 路由。
-      dispatchModuleAction(module, action, data);
-      handlers.onModuleAction?.(module, action, data);
-    },
     onOpenPanel: (tab) => {
       renderTab(tab);
       setDrawerOpen(true);

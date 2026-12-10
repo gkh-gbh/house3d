@@ -1,24 +1,15 @@
-# 岗位 2 资产验收状态
+# 岗位 2 资产验收
 
-更新日期：2026-12-09
+更新日期 2026-12-10
 
-## 已完成
+## 正式资产
 
-- 单层两室一厅正式房屋：`models/house.glb`
-- 真人骨骼角色：`models/resident.glb`
-- 12 组程序化 PBR 表面，共 36 张纹理：`textures/`
-- 2K CC0 HDRI：`env/sky_2k.hdr`
-- `manifest.json` 全部使用 `./assets/...` 相对路径，指向文件均存在
-- `SEC_` 剖面组与 `FX_` 交互挂点齐全
-- 可拾取物体均配置 `pickable: true` 与中文 `label`
-- 所有顶层家具组两两 AABB 无意外相交
-- 床/衣柜、沙发/茶几、餐桌/四把餐椅 AABB 检查通过
-- `bedroom1`、`bedroom2`、`living`、`overview` 浏览器视点已检查
-- 房屋未压缩 GLB 约 16.2 MB；角色未压缩 GLB 约 2.16 MB
-- `npm run build`、`node scripts/smoke.mjs` 通过
+- 单层两室一厅住宅、家具和室外场地见 `models/house.glb`。含 113 个网格、9,592 个三角面、16 个材质及 36 张内嵌贴图。Draco 压缩后的文件为 16,113,180 字节。
+- Mixamo 真人角色见 `models/resident.glb`。含 11,376 个三角面及 `Idle`、`Walk`、`Run`、`TPose`。网页自动循环播放 `Idle`。
+- 清单中的模型和 HDRI 路径均采用 `./assets/…`。建模文件 `art_source/house.blend` 通过相对路径读取 `textures/` 中的 12 套 PBR 材质贴图。
 
-## 待跨岗位联调
+## 质量检查
 
-- `resident.glb` 已包含 `Idle / Walk / Run` 动画，但当前加载器尚未创建 `AnimationMixer`，角色显示静态 Idle 首帧。
-- `public/draco/` 与 `public/basis/` 仍由岗位 1 管理；当前资产未启用 Draco/KTX2，不阻塞加载。
-- 高清演示备份视频需等四大交互模块和 UI 全量联调稳定后录制。
+- 为打开的入户门安装实体铰链，为挂墙电视补上支架，并将电视矮柜落地。Blender 5.3.1 全场景自动检查无错误。墙面和家具使用重复 UV 平铺材质，静态平面上的多边面导出后会三角化。检测到的不可见背靠背接合面保留，地坪为 0 m，室外地面基层最低 −0.30 m。
+- 复看了建筑外观、剖面和拓扑。浏览器已验证两套床与衣柜的包围盒各留出约 0.705 m。10 个碰撞体保留了入户门和两间卧室的通路，墙面仍可阻挡参观相机。
+- 浏览器已实际加载 Draco 住宅和真人模型。切换剖面、鼠标锁释放、参观眼高及角色骨骼动画均已检查。

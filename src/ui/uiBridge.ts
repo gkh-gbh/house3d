@@ -10,8 +10,7 @@ import type { CameraMode, QualityLevel, SceneMode, SectionLevel } from '../core/
  *   - 已登记事件：直接 bus.emit，由 core / 3/4 号模块自行受理；
  *     core 侧（Section / CameraRig / Environment / Engine）均已订阅，
  *     不再重复调用 main.ts 注入的本地回调，避免同一次操作执行两遍。
- *   - interaction:trigger 仍保留本地回调：3/4 号模块还没实现 onAction 时，
- *     由 Hud 注入的 mockFeed 先给出联动反馈；模块接上后没有副作用。
+ *   - interaction:trigger 经 ModuleHost 路由到目标模块，再更新统一模拟状态。
  *   - requestPanel 不 emit：`ui:panel` 是 3/4 号 → UI 的通知事件，
  *     由 Hud 直接 bus.on 消费；这里只保留外部代码主动调用的本地入口。
  *
@@ -25,7 +24,7 @@ export type UiModuleKey = 'safety' | 'comfort' | 'green' | 'smart';
 
 /**
  * main.ts 注入的本地回调。
- * 现阶段只有 onModuleAction（Mock 过渡）与 onOpenPanel（外部代码主动开面板）在用，
+ * onOpenPanel 用于外部代码主动开面板，
  * 其余字段保留是为了 main.ts 的调用签名稳定与将来 HMR 调试。
  */
 export interface UiBridgeHandlers {
@@ -34,11 +33,6 @@ export interface UiBridgeHandlers {
   onSunElevation?: (deg: number) => void;
   onSunDrag?: (active: boolean) => void;
   onQuality?: (quality: QualityLevel) => void;
-  onModuleAction?: (
-    module: UiModuleKey,
-    action: string,
-    payload?: Record<string, unknown>,
-  ) => void;
   onOpenPanel?: (tab: UiModuleKey) => void;
 }
 
@@ -46,7 +40,7 @@ let handlers: UiBridgeHandlers = {};
 
 /**
  * 由 Hud 在初始化时注入 main.ts 提供的本地回调。
- * 只做「总线之外」的 UI 状态同步与 Mock 过渡，不再承担发起控制指令的职责。
+ * 只做总线之外的 UI 状态同步，不再承担发起控制指令的职责。
  */
 export function configureUiBridge(next: UiBridgeHandlers): void {
   handlers = { ...handlers, ...next };
@@ -100,8 +94,6 @@ export const uiBridge = {
 
   /**
    * ✔ interaction:trigger：触发 3/4 号模块的一次性动作。
-   * 过渡期 3/4 号还没实现 onAction 时，Hud 注入的本地回调会让 mockFeed 先给出反馈；
-   * 模块注册后同一事件会被 ModuleHost 路由过去（未注册模块会在控制台 warn）。
    */
   triggerModule(
     module: UiModuleKey,
@@ -109,7 +101,6 @@ export const uiBridge = {
     data?: Record<string, unknown>,
   ): void {
     bus.emit('interaction:trigger', { module, action, data });
-    handlers.onModuleAction?.(module, action, data);
   },
 
   /**

@@ -13,7 +13,10 @@ import { loadManifest, loadSceneFromManifest, computeBounds } from './core/Asset
 import { applyQuality } from './core/Renderer';
 
 import { buildPlaceholderHouse } from './scene/PlaceholderHouse';
-import { createSmartDemoModule } from './interactions/smartDemo';
+import { createSafetyModule } from './interactions/safety';
+import { createComfortModule } from './interactions/comfort';
+import { createGreenModule } from './interactions/green';
+import { createSmartModule } from './interactions/smart';
 import { createHud, setLoading } from './ui/Hud';
 
 import type { PresetView, QualityLevel, SceneManifest } from './core/types';
@@ -28,10 +31,11 @@ import type { PresetView, QualityLevel, SceneManifest } from './core/types';
 /** manifest 缺省时的预设视点（占位场景坐标，换真实资产后由 manifest 覆盖） */
 const DEFAULT_PRESETS: PresetView[] = [
   { name: 'overview', pos: [17, 11, 19], target: [0, 1.2, 0] },
-  { name: 'living', pos: [0.1, 1.62, 3.1], target: [-4.6, 1.1, 3.4] },
-  { name: 'bedroom1', pos: [1.3, 1.6, -1.1], target: [4.8, 1.0, -3.4] },
-  { name: 'bedroom2', pos: [1.3, 1.6, 1.1], target: [4.8, 1.0, 3.4] },
+  { name: 'living', pos: [0, 1.75, -0.5], target: [-5.4, 1.25, -2.75] },
+  { name: 'bedroom1', pos: [1.3, 1.6, 1.1], target: [4.8, 1.0, 3.4] },
+  { name: 'bedroom2', pos: [1.3, 1.6, -1.1], target: [4.8, 1.0, -3.4] },
   { name: 'roof', pos: [12, 13.5, 13], target: [0, 3.0, 0] },
+  { name: 'cutaway', pos: [6, 15, -12], target: [-1, 0, 0] },
 ];
 
 const FALLBACK_MANIFEST: SceneManifest = {
@@ -58,7 +62,6 @@ async function bootstrap(): Promise<void> {
   /* ---------- 1. 读资产清单 ---------- */
   setLoading(true, '读取资产清单…');
   const manifest = await loadManifest();
-  const presets = manifest?.presets?.length ? manifest.presets : DEFAULT_PRESETS;
 
   /* ---------- 2. 环境光照（HDRI 或程序化兜底）---------- */
   setLoading(true, '构建环境光照…');
@@ -67,15 +70,24 @@ async function bootstrap(): Promise<void> {
   /* ---------- 3. 场景：优先真实资产，失败回退占位 ---------- */
   setLoading(true, '加载三维场景…');
   let root: THREE.Group;
-  let usedFallback = false;
+  let updateAnimations: ((dt: number) => void) | undefined;
+  let activeManifest = FALLBACK_MANIFEST;
   try {
     if (!manifest) throw new Error('public/assets/manifest.json 不存在或格式错误');
-    root = await loadSceneFromManifest(manifest, engine.renderer);
+    ({ root, updateAnimations } = await loadSceneFromManifest(manifest, engine.renderer));
+    if (root.getObjectByName('SEC_Floor')) {
+      activeManifest = manifest;
+    } else {
+      const fallback = buildPlaceholderHouse();
+      fallback.add(root);
+      root = fallback;
+    }
   } catch (err) {
     console.warn('[main] 外部资产不可用，回退到程序化占位场景：', (err as Error).message);
     root = buildPlaceholderHouse();
-    usedFallback = true;
   }
+  const usedFallback = activeManifest === FALLBACK_MANIFEST;
+  const presets = activeManifest.presets?.length ? activeManifest.presets : DEFAULT_PRESETS;
   engine.scene.add(root);
 
   /* ---------- 4. 用包围盒拟合阴影相机 ---------- */
@@ -85,7 +97,7 @@ async function bootstrap(): Promise<void> {
   env.fitTo(bounds);
 
   /* ---------- 5. 相机 / 剖面 / 拾取 ---------- */
-  const rig = new CameraRig(engine.camera, canvas, presets, bounds);
+  const rig = new CameraRig(engine.camera, canvas, presets, engine.scene);
   const section = new Section();
   section.bind(root);
   const picker = new Picker(engine.renderer, engine.camera, engine.scene);
@@ -96,9 +108,12 @@ async function bootstrap(): Promise<void> {
     camera: engine.camera,
     renderer: engine.renderer,
     setSection: (level) => section.setLevel(level),
-    flyTo: (name) => rig.flyTo(name),
+    flyTo: (name) => bus.emit('camera:preset', { name }),
   });
-  await host.register(createSmartDemoModule());
+  await host.register(createSafetyModule());
+  await host.register(createComfortModule());
+  await host.register(createGreenModule());
+  await host.register(createSmartModule());
 
   /* ---------- 7. UI ---------- */
   const hud = createHud(
@@ -134,6 +149,7 @@ async function bootstrap(): Promise<void> {
   let lastFpv = false;
   engine.onUpdate((dt, elapsed) => {
     rig.update(dt);
+    updateAnimations?.(dt);
     host.tick(dt, elapsed);
     perf.update(engine.renderer);
 
@@ -149,7 +165,7 @@ async function bootstrap(): Promise<void> {
   engine.start();
 
   setLoading(false);
-  bus.emit('scene:ready', { manifest: manifest ?? FALLBACK_MANIFEST });
+  bus.emit('scene:ready', { manifest: activeManifest });
 
   // 方便在控制台调试（生产环境建议删掉）
   Object.assign(window as unknown as Record<string, unknown>, {

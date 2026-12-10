@@ -62,7 +62,7 @@ export function createSmartPanel(): PanelHandle {
   const head = createPanelHead('智慧联动', '场景模式 / 设备状态 / 自动化');
   root.appendChild(head.el);
 
-  const modeBlock = createBlock('场景模式', '与顶部“模式”分段控件、3 号模块同步');
+  const modeBlock = createBlock('场景模式', '选择全屋设备的联动方案');
   const modeSeg = createSegment('场景模式', MODE_ITEMS, 'home', (value) => {
     uiBridge.setMode(value as SceneMode);
   });
@@ -108,7 +108,7 @@ export function createSmartPanel(): PanelHandle {
     h(
       'p',
       'ui-panel-note',
-      '模式按钮走已登记的 mode:set；Hud 监听 bus.on(mode:set) 同步高亮，mockFeed 也监听同一事件，保证 3 号模块触发时数据与 UI 一致。',
+      '选定模式后可手动调节灯光、窗帘、空调和新风，观察客厅设备的变化。',
     ),
   );
 

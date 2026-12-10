@@ -4,7 +4,6 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { bus } from './EventBus';
 import { computeSunLighting, colorForWarmth } from './SunLighting';
 import { computeCasterRadius } from './Bounds';
-import { bindScene } from './SceneRef';
 import type { QualityLevel } from './types';
 
 /* ============================================================
@@ -89,8 +88,6 @@ export async function setupEnvironment(
   scene: THREE.Scene,
   hdriUrl?: string,
 ): Promise<EnvironmentHandle> {
-  bindScene(scene);
-
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 

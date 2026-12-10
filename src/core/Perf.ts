@@ -32,11 +32,12 @@ export class PerfMeter {
     this.stats.triangles = renderer.info.render.triangles;
 
     if (this.times.length >= 20) {
-      const fpsList = this.times.map((t) => 1000 / t).sort((a, b) => a - b);
-      this.stats.fps = fpsList.reduce((s, v) => s + v, 0) / fpsList.length;
-      const worstCount = Math.max(1, Math.floor(fpsList.length * 0.01));
-      const worst = fpsList.slice(0, worstCount);
-      this.stats.low1 = worst.reduce((s, v) => s + v, 0) / worst.length;
+      const totalMs = this.times.reduce((sum, ms) => sum + ms, 0);
+      this.stats.fps = this.times.length * 1000 / totalMs;
+      const worstCount = Math.max(1, Math.ceil(this.times.length * 0.01));
+      const worst = [...this.times].sort((a, b) => b - a).slice(0, worstCount);
+      const worstMs = worst.reduce((sum, ms) => sum + ms, 0);
+      this.stats.low1 = worst.length * 1000 / worstMs;
     }
 
     if (now - this.lastEmit > EMIT_INTERVAL) {

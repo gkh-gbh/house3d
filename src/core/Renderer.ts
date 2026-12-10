@@ -49,9 +49,6 @@ export function createRenderer(
   // PCFSoft 比 VSM 稳（VSM 在薄墙上会漏光），代价是采样多一点。
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  // 剖面裁剪必须在渲染器级别打开，否则 material.clippingPlanes 被忽略。
-  renderer.localClippingEnabled = true;
-
   // 保持 info.autoReset = true（默认）：
   // three 会在每次 render() 开始时清空统计，渲染结束后 info 里就是本帧数据。
   // PerfMeter 在下一帧读取，得到的是"上一帧"的真实数值（滞后 1 帧，可接受）。

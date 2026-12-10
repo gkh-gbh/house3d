@@ -72,10 +72,10 @@ export function createComfortPanel(): PanelHandle {
   const freshAir = createToggle('新风系统', '机械送风过滤 PM2.5', false, (on) => {
     uiBridge.triggerModule('comfort', 'toggleFreshAir', { on });
   });
-  const heatmapTemp = createToggle('温湿度热力图', '场景内叠加温湿度色块', false, (on) => {
+  const heatmapTemp = createToggle('温湿度热力图', '房间地面表示温度，左侧蓝带表示湿度', false, (on) => {
     uiBridge.triggerModule('comfort', 'toggleHeatmapTemp', { on });
   });
-  const heatmapPm = createToggle('PM2.5 热力图', '按颗粒物浓度着色', false, (on) => {
+  const heatmapPm = createToggle('PM2.5 热力图', '房间右侧色带表示颗粒物浓度', false, (on) => {
     uiBridge.triggerModule('comfort', 'toggleHeatmapPm', { on });
   });
   toggles.append(ventilation.el, freshAir.el, heatmapTemp.el, heatmapPm.el);
@@ -99,7 +99,7 @@ export function createComfortPanel(): PanelHandle {
     h(
       'p',
       'ui-panel-note',
-      '时间滑块只发出 interaction:trigger，由 mockFeed 换算太阳高度角；Hud 检测到高度角变化后再调用 uiBridge.setSunElevation，避免两处滑块互相覆盖。',
+      '拖动时刻滑块观察窗边阴影。打开通风和热力图，可以同时比较各房间的气流与环境指标。',
     ),
   );
 

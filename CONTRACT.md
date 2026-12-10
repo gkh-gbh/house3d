@@ -1,4 +1,4 @@
-# 接口契约 v0.2
+# 接口契约 v0.4
 
 ---
 
@@ -33,7 +33,7 @@ import { bus } from '../core/EventBus';
 |---|---|---|---|
 | `SM_` | 静态网格 Static Mesh | `SM_Sofa_01` | 所有人 |
 | `SK_` | 骨骼网格 Skeletal Mesh | `SK_Resident_Male` | 岗位 3 |
-| `COL_` | 碰撞体（不渲染，只给射线用） | `COL_Wall_Living` | 岗位 1 |
+| `COL_` | 参观模式的不可见碰撞体 | `COL_EntryLeft` | 岗位 1 / 2 |
 | `LGT_` | 灯光锚点（空物体） | `LGT_Ceiling_Living` | 岗位 3 |
 | `SEC_` | **剖面分组** | `SEC_Roof`、`SEC_Wall_South` | **岗位 1** |
 | `FX_` | 特效挂点（空物体） | `FX_Chimney_Smoke` | 岗位 4 |
@@ -46,9 +46,9 @@ import { bus } from '../core/EventBus';
 ```
 Scene
 ├─ House
-│  ├─ SEC_Roof            ← 剖面一级：整组隐藏
+│  ├─ SEC_Roof            ← 屋顶开关
 │  ├─ SEC_Wall_Exterior
-│  ├─ SEC_Wall_South      ← 剖面二级：整组隐藏
+│  ├─ SEC_Wall_South      ← 南墙开关
 │  ├─ SEC_Wall_Interior
 │  └─ SEC_Floor
 ├─ Furniture
@@ -68,7 +68,7 @@ Scene
 |---|---|---|
 | 单位 | **1 单位 = 1 米**，Blender 场景 Unit Scale 保持 1.0 | 阴影相机拟合、第一人称视高、FOV 计算全部基于米 |
 | 朝向 | **+Y 向上**（glTF 导出时保持默认的 `+Y Up` 勾选） | Three.js 相机 up 是 +Y，改了就整个场景躺着 |
-| 原点 | 物体 **底面中心**；缩放必须 `Ctrl+A → Scale` 应用掉 | 未应用的缩放会让包围盒和碰撞体全错 |
+| 原点 | 场景地坪中心为 `[0, 0, 0]`，地基和室外地面可低于地坪。物件以底面中心为原点，几何缩放需在导出前应用 | 原点和单位用于对齐预设、碰撞盒与交互挂点 |
 
 ### 2.4 userData（会写进 glTF 的 `extras`，Three.js 加载后自动变 `mesh.userData`）
 
@@ -113,7 +113,8 @@ Scene
   "env": { "hdri": "./assets/env/sky_2k.hdr" },
   "presets": [
     { "name": "overview", "pos": [17, 11, 19], "target": [0, 1.2, 0] },
-    { "name": "living", "pos": [0.1, 1.62, 3.1], "target": [-4.6, 1.1, 3.4] }
+    { "name": "living", "pos": [0, 1.75, -0.5], "target": [-5.4, 1.25, -2.75] },
+    { "name": "cutaway", "pos": [6, 15, -12], "target": [-1, 0, 0] }
   ],
   "rooms": [
     { "id": "living", "min": [-6, 0, -5], "max": [0.5, 3.0, 5] }
@@ -125,12 +126,12 @@ Scene
 |---|---|---|
 | `models[].url` | ✔ | 相对路径（`./assets/...`），**不要写绝对路径**，子路径部署会 404 |
 | `models[].bounds` | 建议 | 不填就用实际包围盒算 |
-| `models[].animated` | 建议 | 带骨骼动画的填 true |
+| `models[].animated` | 建议 | 需要自动播放待机动画的填 true，内嵌循环片段命名为 `Idle` |
 | `presets` | ✔ | 至少 4 个；`name` 与 UI 按钮一一对应 |
 | `rooms` | 建议 | 岗位 4 做温湿度热力图时按房间包围盒铺 shader |
 
 **兼容性要求**：单个模型加载失败不能炸整个场景（`Assets.ts` 已做 try/catch），
-所以 `models` 里可以安全地列多个文件，坏一个少一个。
+所以 `models` 可分别列住宅、人物和独立资产。若住宅主体加载失败，保留已加载的资产并补上占位建筑。
 
 ---
 
@@ -165,7 +166,7 @@ bus.on('pick:object', ({ name, userData }) => { /* ... */ });
 | `perf:stats` | core → UI | `{ fps, low1, calls, triangles }` | 岗位 1 | 岗位 5 |
 | `metrics:update` | 4 → UI | `{ key, value, unit? }` | 岗位 4 | 岗位 5 |
 | `camera:preset` | UI → core | `{ name }` | 岗位 5 | 岗位 1（CameraRig） |
-| **`camera:mode`** | UI → core | `{ mode: 'orbit' \| 'free' \| 'visit' }` | 岗位 5 | 岗位 1（CameraRig） |
+| **`camera:mode`** | UI → core | `{ mode: 'orbit' \| 'visit' }` | 岗位 5 | 岗位 1（CameraRig） |
 | **`view:interior-walls`** | UI → core | `{ hidden: boolean }` | 岗位 5 | 岗位 1（CameraRig） |
 | **`section:request`** | UI → core | `{ level }` | 岗位 5 | 岗位 1（Section） |
 | **`fpv:set`** | UI → core | `{ enabled: boolean }` | 岗位 5 | 岗位 1（CameraRig） |
@@ -190,34 +191,39 @@ bus.on('pick:object', ({ name, userData }) => { /* ... */ });
 
 > `ui:panel` 只登记、core 内无订阅者 —— 它的收发双方都是 UI 侧，core 只负责让类型检查通过。
 
-### 4.3 相机模式与快捷键（v0.3 新增）
+### 4.3 相机模式与快捷键
 
 | 模式 | 进入方式 | 特点 | 墙体碰撞 |
 |---|---|---|---|
-| `orbit` | 默认 / 空格第三次 | 第三人称轨道，WASD 平移整个相机 | 无 |
-| `free` | 空格第一次 | 第一人称自由漫游，活动范围 ±60m | **无**（可穿墙） |
-| `visit` | 空格第二次 | 参观模式：固定视高 1.65m | **有**（圆 vs 盒推出） |
+| `orbit` | 默认 / `Esc` 退出参观 | 鼠标绕焦点旋转、平移，滚轮缩放 | 无 |
+| `visit` | 顶栏「第一人称」/ `V` | 第一人称地面参观，固定视高 1.60 m | 有 |
 
 | 快捷键 | 作用 |
 |---|---|
-| `Esc` | 第一人称 ↔ 第三人称（记住上次是自由漫游还是参观） |
-| `V` | 第一人称内部：自由漫游 ↔ 参观模式 |
-| `空格` | 视角**上升**（三种模式都支持；参观模式固定视高不受影响） |
-| 左 `Shift` | 视角**下降** |
-| `WASD` / 方向键 | 水平移动 |
-| `Ctrl` | 加速 |
+| `Esc` | 退出参观并释放鼠标 |
+| `V` | 进入 / 退出参观 |
+| `WASD` / 方向键 | 参观时沿地面移动 |
+| `Ctrl` | 参观时加速 |
 | `H` | 隐藏 / 显示内墙（隐藏时保留半透明线框标位） |
 
-> v0.4 起**空格不再是"切换相机模式"**：空格/左 Shift 改为垂直升降，模式切换交给 `Esc`。
-> UI 按钮文案（由 5 号维护）若仍写"空格进入第一人称"，需要 5 号同步更新。
+轨道模式由鼠标控制。参观模式以鼠标转向，`空格` 和 `Shift` 不改变高度。
 
-**参观模式的碰撞数据从哪来**：优先找 `COL_` 前缀的碰撞体；没有就退回按
-`SM_Wall*` 墙体网格自动算包围盒。所以现在**占位场景可用，真实 glb 需要岗位 2 导出 `COL_` 才精确**。
+正式住宅使用 `COL_` 节点。空物体的 `extras.halfExtents` 数组按 glTF 的 X、Y、Z 依次记录三个半长（米），以节点局部原点为中心。也可导出 `COL_` 网格并使用它的世界包围盒。碰撞体归入对应墙组，门洞两侧分别设盒，墙组隐藏时停用其碰撞。缺少碰撞体时，使用各段 `SM_Wall*` 网格的世界包围盒。
 
-> 注意：`Esc` 退出指针锁后，浏览器约有 1.25s 的冷却期，此时再按 `Esc` 想进第一人称
-> 可能被拒绝。不会报错，点击画布即可恢复 —— 这是浏览器限制，不是 bug。
+浏览器释放指针锁时通过 `document.pointerlockchange` 回到轨道。若浏览器拒绝刚退出后的重新锁定，点击画布可再次请求。
 
 **新增事件必须同时改这个表和 `src/core/EventBus.ts`**，否则 TS 编译不过（这是故意的）。
+
+### 4.4 剖面状态
+
+| `SectionLevel` | 屋顶 | 南墙 |
+|---|---|---|
+| `full` | 显示 | 显示 |
+| `no-roof` | 隐藏 | 显示 |
+| `no-wall` | 显示 | 隐藏 |
+| `no-roof-no-wall` | 隐藏 | 隐藏 |
+
+`section:request` 同步设置两个构件组的可见性，随后发出 `section:set`。UI 按回执显示两个开关的状态。
 
 ---
 
@@ -269,7 +275,7 @@ interface ModuleContext {
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   getNode(name: string): THREE.Object3D | undefined;
-  setSection(level: 'full' | 'no-roof' | 'no-wall'): void;
+  setSection(level: SectionLevel): void;
   flyTo(preset: string): void;
 }
 ```
@@ -315,8 +321,7 @@ bus.emit('env:interaction', { active: false });  // 拖动结束
 **现象**：Three.js 的 `clippingPlanes` 只作用于片元着色器的颜色输出，
 **阴影贴图仍然按完整几何计算**，所以裁剪掉的屋顶还会投影。
 
-**约定**：剖面稳态用 **分组显隐**（`visible = false` 会同时影响阴影收集），
-裁剪平面只用于 0.6 秒的过渡动画。这条已在 `Section.ts` 实现，岗位 4 别自己再写一套。
+**约定**。剖面使用 `Section.ts` 的分组显隐，绘制、投影和墙体碰撞按组更新。
 
 ### 冲突 3：拾取 × 拖拽
 
@@ -386,6 +391,7 @@ extent = min( max(房子半径 × 1.35, 投影物半径 × 1.05), 房子半径 �
 | v0.1 | 12/06 | 初稿：命名规范、manifest、事件表、模块接口、5 个冲突约定 |
 | v0.2 | 12/09 | ① 新增 7 个反向控制事件；② `InteractionModule` 增加可选 `onAction`；③ 冲突 1 改为「降分辨率实时阴影」；④ 新增冲突 6（共享材质写时复制）；⑤ 补充"请求 vs 通知"的方向规则 |
 | v0.3 | 12/09 | ① 新增 `camera:mode` / `view:interior-walls`；② 三档相机模式（orbit / free / visit）与快捷键；③ 冲突 7（阴影覆盖范围）；④ 太阳光照曲线加入 `environmentIntensity`；⑤ 天空太阳示意圆盘 |
+| v0.4 | 12/10 | 即时四态剖面、轨道和地面参观两种相机、门洞碰撞、正式资产的 `Idle` 动画与户型剖视预设 |
 
 ---
 
