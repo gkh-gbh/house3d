@@ -1,27 +1,25 @@
 import * as THREE from 'three';
 import { bus } from './EventBus';
+import { applyHighlight, clearHighlightState, type HighlightState } from './highlight';
 
 /* ============================================================
  * 对象拾取（Raycast）
  *
- * 两个必须处理的工程细节：
+ * 三个必须处理的工程细节：
  *  1. 区分"点击"和"拖拽"：鼠标拖拽旋转视角时不该触发拾取。
  *     判据：pointerdown → pointerup 之间位移超过 5px 就当作拖拽。
  *  2. NDC 换算：Raycaster 用的是标准化设备坐标 [-1,1]，
  *     需要用 canvas 的 getBoundingClientRect 做归一化。
+ *  3. 高亮要"只亮一个"：见 core/highlight.ts 的写时复制说明。
  * ============================================================ */
 
 const DRAG_THRESHOLD_PX = 5;
-const HIGHLIGHT_COLOR = 0x3b82f6;
-const HIGHLIGHT_INTENSITY = 0.55;
 
 export class Picker {
   private raycaster = new THREE.Raycaster();
   private ndc = new THREE.Vector2();
   private downAt: { x: number; y: number } | null = null;
-  private selected: THREE.Mesh | null = null;
-  private originalEmissive = new THREE.Color();
-  private originalIntensity = 0;
+  private state: HighlightState | null = null;
 
   constructor(
     private renderer: THREE.WebGLRenderer,
@@ -81,30 +79,13 @@ export class Picker {
 
   private highlight(mesh: THREE.Mesh): void {
     this.clearHighlight();
-    const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as
-      | THREE.MeshStandardMaterial
-      | undefined;
-    if (!mat || !('emissive' in mat)) return;
-
-    this.selected = mesh;
-    this.originalEmissive.copy(mat.emissive);
-    this.originalIntensity = mat.emissiveIntensity ?? 1;
-
-    mat.emissive.setHex(HIGHLIGHT_COLOR);
-    mat.emissiveIntensity = HIGHLIGHT_INTENSITY;
-    mat.needsUpdate = true;
+    // 只克隆被点中的这一个网格的材质，其他共用同一材质的物体不受影响
+    this.state = applyHighlight(mesh);
   }
 
   private clearHighlight(): void {
-    if (!this.selected) return;
-    const mat = (
-      Array.isArray(this.selected.material) ? this.selected.material[0] : this.selected.material
-    ) as THREE.MeshStandardMaterial | undefined;
-    if (mat && 'emissive' in mat) {
-      mat.emissive.copy(this.originalEmissive);
-      mat.emissiveIntensity = this.originalIntensity;
-      mat.needsUpdate = true;
-    }
-    this.selected = null;
+    if (!this.state) return;
+    clearHighlightState(this.state);
+    this.state = null;
   }
 }

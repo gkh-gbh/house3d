@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { createRenderer } from './Renderer';
+import { createRenderer, applyQuality } from './Renderer';
+import { bus } from './EventBus';
+import type { QualityLevel } from './types';
 
 export type Updater = (dt: number, elapsed: number) => void;
 
@@ -39,7 +41,15 @@ export class Engine {
     document.addEventListener('visibilitychange', () => {
       this.prev = performance.now();
     });
+
+    // 画质降档归 Engine 管：它持有 renderer，也负责 resize
+    bus.on('quality:set', this.onQualityRequest);
   }
+
+  private onQualityRequest = ({ quality }: { quality: QualityLevel }): void => {
+    applyQuality(this.renderer, quality);
+    this.resize();
+  };
 
   resize(): void {
     const host = this.canvas.parentElement ?? this.canvas;
@@ -62,6 +72,13 @@ export class Engine {
 
   stop(): void {
     this.renderer.setAnimationLoop(null);
+  }
+
+  /** 注销订阅并停止循环 */
+  dispose(): void {
+    bus.off('quality:set', this.onQualityRequest);
+    this.resizeObserver.disconnect();
+    this.stop();
   }
 
   private loop = (): void => {
