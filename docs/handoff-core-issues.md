@@ -222,6 +222,32 @@ this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, min.z + 0
 - 当前状态只通过对应按钮的 `is-active` 高亮表达；
 - 「隐藏南墙」的 tooltip 已注明当前 core 会连带隐藏屋顶，待 1 号修复后恢复为独立文案。
 
+**2026-12-10 补充需求（用户确认）：**
+
+- 「隐藏屋顶」和「隐藏南墙」必须是两个独立开关，可以同时生效；
+- 两者同时隐藏时，两个按钮同时高亮；
+- 点击已经发亮的按钮会直接反转状态：按钮变灰，并恢复对应构件；
+- 两者都灰 = 完整显示，不需要额外的「完整」状态按钮。
+
+**建议的契约扩展（4 态，改动最小）：**
+
+```ts
+export type SectionLevel = 'full' | 'no-roof' | 'no-wall' | 'no-roof-no-wall';
+```
+
+对应关系：
+
+| 状态 | 屋顶 | 南墙 | UI |
+|---|---|---|---|
+| `full` | 显示 | 显示 | 两个按钮都灰 |
+| `no-roof` | 隐藏 | 显示 | 只亮「隐藏屋顶」 |
+| `no-wall` | 显示 | 隐藏 | 只亮「隐藏南墙」 |
+| `no-roof-no-wall` | 隐藏 | 隐藏 | 两个按钮同时亮 |
+
+`Section.setLevel()` 需要按上表分别设置 `SEC_Roof` / `SEC_Wall_South` 的可见性；`section:set` 回执仍返回同一个 `SectionLevel`。如果 1 号更倾向独立布尔载荷，也可以改成 `{ roof: boolean; southWall: boolean }`，但需要同步 `CONTRACT.md`、`EventBus.ts` 和 UI。
+
+> 5 号当前**暂不**把 UI 改成双开关，因为向现有 core 发送不存在的 level 会导致状态不一致；等 4 态契约落地后，UI 再一次性切换为「两个独立开关 + 同时高亮 + 点击反转」。
+
 ---
 
 ### 2. 第一人称锁定鼠标后无法退出，且 FPV 定位模糊
