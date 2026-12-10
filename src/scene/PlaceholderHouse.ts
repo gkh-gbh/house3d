@@ -92,7 +92,8 @@ export function buildPlaceholderHouse(): THREE.Group {
   const ctx: Ctx = { house: root, pickId: 1 };
 
   /* ---------------- 地面与室外环境 ---------------- */
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), mats.ground);
+  // 300×300：相机在第三人称低角度时，地面边缘不会露出"世界尽头"
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), mats.ground);
   ground.name = 'SM_Ground';
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.21;

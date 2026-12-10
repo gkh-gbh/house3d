@@ -13,7 +13,9 @@ import type { QualityLevel } from './types';
 
 /** 画质 → 像素比上限 */
 const PIXEL_RATIO_CAP: Record<QualityLevel, number> = {
-  high: 1.75,
+  // 1.25 是实测取舍：1.75 在 1080p 上是 635 万像素，1.25 降到约 324 万（少 49%），
+  // 边缘只略微变软，但填充率是当前场景的最大开销。
+  high: 1.25,
   low: 1,
 };
 

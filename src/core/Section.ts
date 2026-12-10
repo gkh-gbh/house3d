@@ -38,6 +38,16 @@ export class Section {
   private level: SectionLevel = 'full';
   private cancel: (() => void) | null = null;
 
+  constructor() {
+    // 方向要分清：section:request 是「UI 请求切换」，
+    // section:set 是「已经切完了」的回执，只由本节发出。
+    bus.on('section:request', this.onSectionRequest);
+  }
+
+  private onSectionRequest = ({ level }: { level: SectionLevel }): void => {
+    this.setLevel(level);
+  };
+
   get currentLevel(): SectionLevel {
     return this.level;
   }
@@ -109,5 +119,12 @@ export class Section {
   /** 供调试：返回裁剪平面（可配合 THREE.PlaneHelper 可视化） */
   getPlane(): THREE.Plane {
     return this.plane;
+  }
+
+  /** 注销总线订阅并中止进行中的补间 */
+  dispose(): void {
+    bus.off('section:request', this.onSectionRequest);
+    this.cancel?.();
+    this.cancel = null;
   }
 }
