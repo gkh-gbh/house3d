@@ -48,8 +48,6 @@ function makeMaterials() {
     }),
     ground: new THREE.MeshStandardMaterial({ color: 0x7c9a68, roughness: 1.0, metalness: 0.0 }),
     path: new THREE.MeshStandardMaterial({ color: 0xb9b3a8, roughness: 0.95, metalness: 0.0 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xd3a07c, roughness: 0.7, metalness: 0.0 }),
-    cloth: new THREE.MeshStandardMaterial({ color: 0x3f5568, roughness: 0.9, metalness: 0.0 }),
     trunk: new THREE.MeshStandardMaterial({ color: 0x6b4f38, roughness: 0.95, metalness: 0.0 }),
     leaf: new THREE.MeshStandardMaterial({ color: 0x4a7a45, roughness: 0.95, metalness: 0.0 }),
   };
@@ -103,7 +101,7 @@ export function buildPlaceholderHouse(): THREE.Group {
   root.add(ground);
 
   // 入户小径
-  const path = box(2.0, 0.06, 7, mats.path, 'SM_Path', 0, -0.18, 8.5);
+  const path = box(2.0, 0.06, 7, mats.path, 'SM_Path', 0, -0.18, -8.5);
   path.userData = { ignoreBounds: true };
   root.add(path);
 
@@ -136,7 +134,7 @@ export function buildPlaceholderHouse(): THREE.Group {
   /* ---------------- 外墙（北/西/东）---------------- */
   const extWalls = new THREE.Group();
   extWalls.name = 'SEC_Wall_Exterior';
-  extWalls.add(box(W, H, T, mats.wall, 'SM_Wall_North', 0, H / 2, -D / 2));
+  extWalls.add(box(W, H, T, mats.wall, 'SM_Wall_North', 0, H / 2, D / 2));
   extWalls.add(box(T, H, D, mats.wall, 'SM_Wall_West', -W / 2, H / 2, 0));
   extWalls.add(box(T, H, D, mats.wall, 'SM_Wall_East', W / 2, H / 2, 0));
   root.add(extWalls);
@@ -147,14 +145,14 @@ export function buildPlaceholderHouse(): THREE.Group {
   const doorHalf = 0.7;
   const sideWidth = (W - doorHalf * 2) / 2;
   southWall.add(
-    box(sideWidth, H, T, mats.wall, 'SM_Wall_South_Left', -(doorHalf + sideWidth / 2), H / 2, D / 2),
+    box(sideWidth, H, T, mats.wall, 'SM_Wall_South_Left', -(doorHalf + sideWidth / 2), H / 2, -D / 2),
   );
   southWall.add(
-    box(sideWidth, H, T, mats.wall, 'SM_Wall_South_Right', doorHalf + sideWidth / 2, H / 2, D / 2),
+    box(sideWidth, H, T, mats.wall, 'SM_Wall_South_Right', doorHalf + sideWidth / 2, H / 2, -D / 2),
   );
   // 门洞上方的过梁
   southWall.add(
-    box(doorHalf * 2, 0.9, T, mats.wall, 'SM_Wall_South_Lintel', 0, H - 0.45, D / 2),
+    box(doorHalf * 2, 0.9, T, mats.wall, 'SM_Wall_South_Lintel', 0, H - 0.45, -D / 2),
   );
   root.add(southWall);
 
@@ -162,10 +160,10 @@ export function buildPlaceholderHouse(): THREE.Group {
   const innerWalls = new THREE.Group();
   innerWalls.name = 'SEC_Wall_Interior';
 
-  // 纵向墙 X = 0.5，把房子分成"西侧客厅 / 东侧两间卧室"，中间留 1.2m 门洞
+  // 纵向墙 X = 0.5，横墙两侧各留 0.975m 的卧室门洞
   const wallX = 0.5;
-  innerWalls.add(box(0.15, H, 4.4, mats.wall, 'SM_Wall_Inner_V_North', wallX, H / 2, -2.8));
-  innerWalls.add(box(0.15, H, 4.4, mats.wall, 'SM_Wall_Inner_V_South', wallX, H / 2, 2.8));
+  innerWalls.add(box(0.15, H, 3.95, mats.wall, 'SM_Wall_Inner_V_North', wallX, H / 2, 3.025));
+  innerWalls.add(box(0.15, H, 3.95, mats.wall, 'SM_Wall_Inner_V_South', wallX, H / 2, -3.025));
 
   // 横向墙 Z = 0，把东侧分成两间卧室，中间留 1m 门洞
   innerWalls.add(box(2.3, H, 0.15, mats.wall, 'SM_Wall_Inner_H_West', 1.65, H / 2, 0));
@@ -179,8 +177,8 @@ export function buildPlaceholderHouse(): THREE.Group {
 
   const pH = 0.45; // 女儿墙高
   const pY = H + 0.3 + pH / 2;
-  roof.add(box(W + 0.6, pH, 0.2, mats.roof, 'SM_Parapet_N', 0, pY, -(D / 2 + 0.2)));
-  roof.add(box(W + 0.6, pH, 0.2, mats.roof, 'SM_Parapet_S', 0, pY, D / 2 + 0.2));
+  roof.add(box(W + 0.6, pH, 0.2, mats.roof, 'SM_Parapet_N', 0, pY, D / 2 + 0.2));
+  roof.add(box(W + 0.6, pH, 0.2, mats.roof, 'SM_Parapet_S', 0, pY, -(D / 2 + 0.2)));
   roof.add(box(0.2, pH, D + 0.6, mats.roof, 'SM_Parapet_W', -(W / 2 + 0.2), pY, 0));
   roof.add(box(0.2, pH, D + 0.6, mats.roof, 'SM_Parapet_E', W / 2 + 0.2, pY, 0));
   root.add(roof);
@@ -188,8 +186,8 @@ export function buildPlaceholderHouse(): THREE.Group {
   /* ---------------- 窗户（贴在墙面外侧，占位用）---------------- */
   const winY = 1.65;
   const panes: Array<[number, number, number]> = [
-    [-4.0, -D / 2 - 0.01, 0], // 北墙
-    [4.0, -D / 2 - 0.01, 0],
+    [-4.0, D / 2 + 0.01, 0], // 北墙
+    [4.0, D / 2 + 0.01, 0],
     [-W / 2 - 0.01, 1.0, 1],  // 西墙
     [-W / 2 - 0.01, -2.6, 1],
     [W / 2 + 0.01, 2.0, 1],   // 东墙
@@ -211,11 +209,11 @@ export function buildPlaceholderHouse(): THREE.Group {
   furnitureGroup.name = 'Furniture';
 
   // 客厅：沙发 + 茶几 + 电视 + 餐桌椅
-  const sofa = box(2.6, 0.75, 0.95, mats.fabric, 'SM_Sofa', -3.8, 0.375, 3.4);
-  const sofaBack = box(2.6, 0.55, 0.22, mats.fabric, 'SM_Sofa_Back', -3.8, 0.95, 3.82);
-  const coffee = box(1.25, 0.42, 0.72, mats.wood, 'SM_CoffeeTable', -3.8, 0.21, 2.0);
-  const tv = box(0.12, 0.78, 1.4, mats.screen, 'SM_TV', -5.75, 1.15, 3.4);
-  const dining = box(1.7, 0.75, 0.95, mats.darkWood, 'SM_DiningTable', -2.2, 0.375, -3.2);
+  const sofa = box(2.6, 0.75, 0.95, mats.fabric, 'SM_Sofa', -3.8, 0.375, -3.4);
+  const sofaBack = box(2.6, 0.55, 0.22, mats.fabric, 'SM_Sofa_Back', -3.8, 0.95, -3.82);
+  const coffee = box(1.25, 0.42, 0.72, mats.wood, 'SM_CoffeeTable', -3.8, 0.21, -2.0);
+  const tv = box(0.12, 0.78, 1.4, mats.screen, 'SM_TV', -5.75, 1.15, -3.4);
+  const dining = box(1.7, 0.75, 0.95, mats.darkWood, 'SM_DiningTable', -2.2, 0.375, 3.2);
   furnitureGroup.add(
     furniture(sofa, ctx), furniture(sofaBack, ctx), furniture(coffee, ctx),
     furniture(tv, ctx, 'appliance'), furniture(dining, ctx),
@@ -223,38 +221,23 @@ export function buildPlaceholderHouse(): THREE.Group {
 
   for (let i = 0; i < 2; i++) {
     const chair = box(0.46, 0.9, 0.46, mats.wood, `SM_Chair_${i + 1}`,
-      -2.2 + (i === 0 ? -0.95 : 0.95), 0.45, -3.2);
+      -2.2 + (i === 0 ? -1.1 : 1.1), 0.45, 3.2);
     furnitureGroup.add(furniture(chair, ctx));
   }
 
-  // 主卧（Z < 0）
-  const bed1 = box(1.9, 0.45, 2.1, mats.fabric2, 'SM_Bed_1', 3.5, 0.225, -3.3);
-  const pillow1 = box(1.5, 0.16, 0.5, mats.wall, 'SM_Pillow_1', 3.5, 0.53, -4.15);
-  const wardrobe1 = box(1.7, 2.1, 0.6, mats.wood, 'SM_Wardrobe_1', 4.9, 1.05, -3.3);
+  // 主卧（Z > 0）
+  const bed1 = box(1.9, 0.45, 2.1, mats.fabric2, 'SM_Bed_1', 3.5, 0.225, 3.3);
+  const pillow1 = box(1.5, 0.16, 0.5, mats.wall, 'SM_Pillow_1', 3.5, 0.53, 4.15);
+  const wardrobe1 = box(0.62, 2.1, 1.7, mats.wood, 'SM_Wardrobe_1', 5.57, 1.05, 4.02);
   furnitureGroup.add(furniture(bed1, ctx), furniture(pillow1, ctx), furniture(wardrobe1, ctx));
 
-  // 次卧（Z > 0）
-  const bed2 = box(1.9, 0.45, 2.1, mats.fabric2, 'SM_Bed_2', 3.5, 0.225, 3.3);
-  const pillow2 = box(1.5, 0.16, 0.5, mats.wall, 'SM_Pillow_2', 3.5, 0.53, 4.15);
-  const wardrobe2 = box(1.7, 2.1, 0.6, mats.wood, 'SM_Wardrobe_2', 4.9, 1.05, 3.3);
+  // 次卧（Z < 0）
+  const bed2 = box(1.9, 0.45, 2.1, mats.fabric2, 'SM_Bed_2', 3.5, 0.225, -3.3);
+  const pillow2 = box(1.5, 0.16, 0.5, mats.wall, 'SM_Pillow_2', 3.5, 0.53, -4.15);
+  const wardrobe2 = box(0.62, 2.1, 1.7, mats.wood, 'SM_Wardrobe_2', 5.57, 1.05, -4.02);
   furnitureGroup.add(furniture(bed2, ctx), furniture(pillow2, ctx), furniture(wardrobe2, ctx));
 
   root.add(furnitureGroup);
-
-  /* ---------------- 真人角色（占位：最终必须换成 Mixamo 真人模型）---------------- */
-  const character = new THREE.Group();
-  character.name = 'SK_Resident_Male';
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.85, 6, 12), mats.cloth);
-  body.position.y = 0.705;
-  body.castShadow = true;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mats.skin);
-  head.position.y = 1.5;
-  head.castShadow = true;
-  character.add(body, head);
-  character.position.set(-1.2, 0, 0.8);
-  character.rotation.y = Math.PI * 0.85;
-  character.userData = { pickable: true, category: 'character', label: 'resident' };
-  root.add(character);
 
   /* ---------------- 室内补光（不投影，成本很低）---------------- */
   const lampA = new THREE.PointLight(0xffe6c4, 12, 14, 2);

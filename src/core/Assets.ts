@@ -36,6 +36,11 @@ export function createGLTFLoader(renderer: THREE.WebGLRenderer): GLTFLoader {
  */
 export function normalizeModel(root: THREE.Object3D): void {
   root.traverse((obj) => {
+    if (obj.name.startsWith('COL_')) {
+      obj.visible = false;
+      obj.userData.ignoreBounds = true;
+      return;
+    }
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
 
@@ -72,7 +77,7 @@ export function normalizeModel(root: THREE.Object3D): void {
 export async function loadSceneFromManifest(
   manifest: SceneManifest,
   renderer: THREE.WebGLRenderer,
-): Promise<THREE.Group> {
+): Promise<{ root: THREE.Group; updateAnimations(dt: number): void }> {
   if (!manifest.models || manifest.models.length === 0) {
     throw new Error('manifest.models 为空，没有可加载的模型');
   }
@@ -80,6 +85,7 @@ export async function loadSceneFromManifest(
   const loader = createGLTFLoader(renderer);
   const group = new THREE.Group();
   group.name = 'LoadedScene';
+  const mixers: THREE.AnimationMixer[] = [];
 
   for (const entry of manifest.models) {
     try {
@@ -87,6 +93,12 @@ export async function loadSceneFromManifest(
       normalizeModel(gltf.scene);
       gltf.scene.name = entry.id;
       group.add(gltf.scene);
+      const idle = entry.animated && THREE.AnimationClip.findByName(gltf.animations, 'Idle');
+      if (idle) {
+        const mixer = new THREE.AnimationMixer(gltf.scene);
+        mixer.clipAction(idle).play();
+        mixers.push(mixer);
+      }
     } catch (err) {
       console.error(`[Assets] 模型加载失败：${entry.id} (${entry.url})`, err);
     }
@@ -95,7 +107,12 @@ export async function loadSceneFromManifest(
   if (group.children.length === 0) {
     throw new Error('所有模型都加载失败，回退到占位场景');
   }
-  return group;
+  return {
+    root: group,
+    updateAnimations(dt) {
+      for (const mixer of mixers) mixer.update(dt);
+    },
+  };
 }
 
 /** 读取 manifest；文件不存在时返回 null，由调用方决定回退策略 */

@@ -80,7 +80,7 @@ export function createGreenPanel(): PanelHandle {
     h(
       'p',
       'ui-panel-note',
-      '模拟数据每秒推进；一旦 4 号通过 metrics:update 推送同名 key，对应指标会永久切换为「实时联动」，不再被 Mock 覆盖。',
+      '切换晴天、多云和雨天，观察屋顶发电、住宅负载与电网交换功率随天气变化。',
     ),
   );
 

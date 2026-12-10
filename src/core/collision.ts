@@ -19,7 +19,69 @@ export interface CircleBody {
   z: number;
 }
 
+export interface WallBox {
+  box: THREE.Box3;
+  source: THREE.Object3D;
+  isProxy: boolean;
+}
+
 const clamp = THREE.MathUtils.clamp;
+
+export function collectWallBoxes(root: THREE.Object3D): WallBox[] {
+  root.updateWorldMatrix(true, true);
+  const proxies: WallBox[] = [];
+  const meshes: WallBox[] = [];
+
+  root.traverse((source) => {
+    const isProxy = source.name.startsWith('COL_');
+    const mesh = source as THREE.Mesh;
+    const extents = source.userData.halfExtents;
+    const box = new THREE.Box3();
+
+    if (isProxy && Array.isArray(extents) && extents.length === 3
+        && extents.every((value) => Number.isFinite(value) && value > 0)) {
+      const half = new THREE.Vector3(extents[0], extents[1], extents[2]);
+      box.set(half.clone().negate(), half).applyMatrix4(source.matrixWorld);
+    } else if (mesh.isMesh && (isProxy || source.name.startsWith('SM_Wall'))) {
+      box.setFromObject(mesh);
+    } else {
+      return;
+    }
+
+    if (!box.isEmpty()) (isProxy ? proxies : meshes).push({ box, source, isProxy });
+  });
+  // Explicit proxies model the separate jambs around openings. A visible wall
+  // can be a single mesh whose bounds would seal the opening again.
+  return proxies.length ? proxies : meshes;
+}
+
+export function moveCircleWithWalls(
+  body: CircleBody,
+  dx: number,
+  dz: number,
+  radius: number,
+  y: number,
+  walls: readonly WallBox[],
+): void {
+  const activeBoxes = walls.filter(({ source, isProxy }) => {
+    let node: THREE.Object3D | null = isProxy ? source.parent : source;
+    while (node) {
+      if (!node.visible) return false;
+      node = node.parent;
+    }
+    return true;
+  }).map(({ box }) => box);
+
+  // Keep each advance shorter than the collision radius, even after a slow frame.
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (radius * 0.5)));
+  for (let i = 0; i < steps; i += 1) {
+    body.x += dx / steps;
+    body.z += dz / steps;
+    for (let pass = 0; pass < 3; pass += 1) {
+      if (!resolveCircleVsBoxes(body, radius, y, activeBoxes)) break;
+    }
+  }
+}
 
 /**
  * 把圆推出所有与它相交的墙体盒子。
@@ -50,7 +112,7 @@ export function resolveCircleVsBoxes(
     const dz = body.z - cz;
     const d2 = dx * dx + dz * dz;
 
-    if (d2 > radius * radius) continue;
+    if (d2 >= radius * radius) continue;
 
     if (d2 > 1e-8) {
       // 圆心在盒子外：沿最近点方向推出

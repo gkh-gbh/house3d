@@ -48,7 +48,8 @@ const { buildPlaceholderHouse } = await import('../src/scene/PlaceholderHouse.ts
 const { computeBounds, computeCasterRadius } = await import('../src/core/Bounds.ts');
 const { applyHighlight, clearHighlightState } = await import('../src/core/highlight.ts');
 const { computeSunLighting } = await import('../src/core/SunLighting.ts');
-const { resolveCircleVsBoxes } = await import('../src/core/collision.ts');
+const { collectWallBoxes, moveCircleWithWalls, resolveCircleVsBoxes } =
+  await import('../src/core/collision.ts');
 
 let failures = 0;
 let checks = 0;
@@ -90,11 +91,11 @@ for (const n of [
   'SEC_Wall_South',
   'SEC_Wall_Exterior',
   'SEC_Wall_Interior',
-  'SK_Resident_Male',
   'SM_Sofa',
 ]) {
   check(`节点存在：${n}`, !!root.getObjectByName(n));
 }
+check('占位场景不创建代替真人角色的几何模型', !root.getObjectByName('SK_Resident_Male'));
 
 const overallSize = new THREE.Vector3();
 box.getSize(overallSize);
@@ -207,16 +208,27 @@ if (!hooksReady) {
     const { ModuleHost } = await import('../src/core/ModuleHost.ts');
     const { Section } = await import('../src/core/Section.ts');
 
-    let requestSeen = null;
     {
-      // 拦截 setLevel，只验证「事件有没有被 Section 收到」
-      // （真跑 setLevel 需要 requestAnimationFrame，Node 里没有）
       const section = new Section();
-      section.setLevel = (level) => {
-        requestSeen = level;
+      section.bind(root);
+      const roof = root.getObjectByName('SEC_Roof');
+      const southWall = root.getObjectByName('SEC_Wall_South');
+      let applied = null;
+      const onApplied = ({ level }) => {
+        applied = { level, roof: roof.visible, wall: southWall.visible };
       };
-      bus.emit('section:request', { level: 'no-wall' });
-      check('section:request → Section.setLevel', requestSeen === 'no-wall', `收到 ${requestSeen}`);
+      bus.on('section:set', onApplied);
+      for (const [level, roofVisible, wallVisible] of [
+        ['no-wall', true, false],
+        ['no-roof-no-wall', false, false],
+        ['no-roof', false, true],
+        ['full', true, true],
+      ]) {
+        bus.emit('section:request', { level });
+        check(`剖面 ${level} 在回执前立即更新构件显隐`,
+          applied?.level === level && applied.roof === roofVisible && applied.wall === wallVisible);
+      }
+      bus.off('section:set', onApplied);
       section.dispose();
     }
 
@@ -337,6 +349,45 @@ console.log('\n[5/5] 阴影覆盖范围与参观模式碰撞');
   const outdoor = { x: 30, z: 30 };
   resolveCircleVsBoxes(outdoor, 0.3, 1.65, [wall]);
   check('墙体只在附近生效，远处位置不受影响', outdoor.x === 30 && outdoor.z === 30);
+
+  const south = root.getObjectByName('SEC_Wall_South');
+  const walls = collectWallBoxes(root);
+  const entry = { x: 0, z: -6 };
+  moveCircleWithWalls(entry, 0, 2, 0.3, 1.6, walls);
+  check('占位建筑的入户门洞可通过', entry.z > -4.1);
+  for (const z of [-0.54, 0.54]) {
+    const bedroom = { x: -1, z };
+    moveCircleWithWalls(bedroom, 2.5, 0, 0.3, 1.6, walls);
+    check(`占位建筑的卧室门洞 z=${z} 可通过`, bedroom.x > 1.4);
+  }
+  const againstWall = { x: 2, z: -6 };
+  moveCircleWithWalls(againstWall, 0, 2, 0.3, 1.6, walls);
+  check('实体南墙阻止低帧率下的穿墙', againstWall.z < -5.35);
+  south.visible = false;
+  moveCircleWithWalls(againstWall, 0, 2, 0.3, 1.6, walls);
+  check('隐藏南墙时同组碰撞停用', againstWall.z > -4);
+  south.visible = true;
+
+  const shell = new THREE.Group();
+  const visualWall = new THREE.Mesh(new THREE.BoxGeometry(10, 3, 0.2));
+  visualWall.name = 'SM_Wall_South';
+  visualWall.position.y = 1.5;
+  shell.add(visualWall);
+  for (const x of [-2.75, 2.75]) {
+    const proxy = new THREE.Object3D();
+    proxy.name = 'COL_EntryJamb';
+    proxy.position.set(x, 1.5, 0);
+    proxy.userData.halfExtents = [2.25, 1.5, 0.1];
+    proxy.visible = false;
+    shell.add(proxy);
+  }
+  const proxyBoxes = collectWallBoxes(shell);
+  const throughDoor = { x: 0, z: -1 };
+  const throughJamb = { x: 1, z: -1 };
+  moveCircleWithWalls(throughDoor, 0, 2, 0.3, 1.6, proxyBoxes);
+  moveCircleWithWalls(throughJamb, 0, 2, 0.3, 1.6, proxyBoxes);
+  check('空物体 COLLIDER 使用 halfExtents，门洞不被墙面的大包围盒封死',
+    proxyBoxes.length === 2 && throughDoor.z > 0.9 && throughJamb.z < -0.39);
 }
 
 /* ============================================================

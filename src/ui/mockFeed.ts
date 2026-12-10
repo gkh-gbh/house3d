@@ -1,4 +1,4 @@
-import { bus } from '../core/EventBus';
+import { bus, type Events } from '../core/EventBus';
 import type { SceneMode } from '../core/types';
 import type { UiModuleKey } from './uiBridge';
 
@@ -478,7 +478,7 @@ function safetyDevices(): SafetyDeviceState[] {
       { key: 'gas', label: '燃气阀门', status: '已自动切断', level: 'ok' },
       { key: 'door', label: '防火门', status: '已闭合 · 阻烟', level: 'ok' },
       { key: 'light', label: '应急照明', status: '已点亮 · 100%', level: 'ok' },
-      { key: 'evac', label: '疏散路线', status: '西侧楼梯间 · 已点亮', level: 'ok' },
+      { key: 'evac', label: '疏散路线', status: '南侧入户门 · 已点亮', level: 'ok' },
     ];
   }
   if (state.calling) {
@@ -487,7 +487,7 @@ function safetyDevices(): SafetyDeviceState[] {
       { key: 'gas', label: '燃气阀门', status: '正常 · 0.10 %LEL', level: 'ok' },
       { key: 'door', label: '防火门', status: '保持常开', level: 'warn' },
       { key: 'light', label: '应急照明', status: '已点亮 · 待命', level: 'warn' },
-      { key: 'evac', label: '疏散路线', status: '已接通物业 · 等待确认', level: 'warn' },
+      { key: 'evac', label: '疏散路线', status: '模拟呼叫 · 等待确认', level: 'warn' },
     ];
   }
   return [
@@ -544,7 +544,7 @@ function safetySummary(): string {
     return '厨房烟雾浓度超过阈值，已触发声光报警，燃气阀门自动切断、疏散路线点亮。';
   }
   if (state.calling) {
-    return '一键呼叫已接通物业值班室，应急照明进入待命状态，等待现场确认。';
+    return '模拟呼叫已启动，应急照明进入待命状态。';
   }
   return '烟雾、燃气、防火门、应急照明与疏散路线均在正常监测范围内。';
 }
@@ -680,6 +680,12 @@ function pushHistory(): void {
  * 每个 tick 的平滑推进
  * ------------------------------------------------------------ */
 
+function updateAlarmMetrics(smoke: number): void {
+  if (!isLive('smoke')) setMetric('smoke', smoke);
+  if (!isLive('fire_alarm')) setMetric('fire_alarm', Number(state.fire));
+  if (!isLive('evac_route')) setMetric('evac_route', Number(state.fire));
+}
+
 function applyTargets(targets: Targets): void {
   const rate = state.fire ? 0.42 : 0.26;
   const fast = 0.36;
@@ -700,9 +706,7 @@ function applyTargets(targets: Targets): void {
   smooth('device_online', targets.online, 0.2);
   smooth('response_latency', targets.latency, 0.35);
 
-  if (!isLive('smoke')) setMetric('smoke', targets.smoke);
-  if (!isLive('fire_alarm')) setMetric('fire_alarm', state.fire ? 1 : 0);
-  if (!isLive('evac_route')) setMetric('evac_route', state.fire ? 1 : 0);
+  updateAlarmMetrics(targets.smoke);
   if (!isLive('co2')) {
     const co2Target = 560 + metric('pm25') * 0.9 + (state.ventilation ? -90 : 0);
     setMetric('co2', metric('co2') + (co2Target - metric('co2')) * 0.2);
@@ -802,14 +806,12 @@ function onMetricsUpdate(payload: { key: string; value: number; unit?: string })
 }
 
 function onModeSet({ mode }: { mode: SceneMode }): void {
-  if (state.mode !== mode) {
-    applyModePreset(mode);
-    publish();
-  }
+  applyModePreset(mode);
+  publish();
 }
 
 /* ------------------------------------------------------------
- * UI 动作分发（由 uiBridge.onModuleAction 路由进来）
+ * UI 动作分发（由 simulation:action 路由进来）
  * ------------------------------------------------------------ */
 
 function readBoolean(data: Record<string, unknown> | undefined): boolean | undefined {
@@ -833,25 +835,16 @@ export function dispatchModuleAction(
         state.fire = true;
         state.calling = false;
         state.alarmTicks = 0;
-        state.lightsOn = true;
-        state.brightness = 100;
-        state.curtainOpen = 100;
-        state.fanLevel = 3;
       } else if (action === 'call') {
         state.fire = false;
         state.calling = true;
         state.alarmTicks = 0;
-        state.lightsOn = true;
-        state.brightness = 60;
       } else if (action === 'reset' || action === 'clear') {
         state.fire = false;
         state.calling = false;
         state.alarmTicks = 0;
-        state.lightsOn = true;
-        state.brightness = 86;
-        state.curtainOpen = 100;
-        state.fanLevel = 1;
       }
+      updateAlarmMetrics(computeTargets().smoke);
       break;
     }
 
@@ -915,15 +908,16 @@ export function dispatchModuleAction(
 
     case 'smart': {
       if (action === 'demo') {
-        applyModePreset('movie');
         bus.emit('mode:set', { mode: 'movie' });
+        return;
       } else if (action === 'reset') {
-        applyModePreset('home');
         bus.emit('mode:set', { mode: 'home' });
+        return;
       } else if (action === 'setMode') {
         const mode = data?.mode;
         if (mode === 'home' || mode === 'movie' || mode === 'sleep' || mode === 'away') {
-          applyModePreset(mode);
+          bus.emit('mode:set', { mode });
+          return;
         }
       } else if (action === 'toggleLights') {
         state.lightsOn = readBoolean(data) ?? !state.lightsOn;
@@ -964,7 +958,7 @@ function initialMetrics(): void {
   setMetric('smoke', 0.02);
   setMetric('gas', 0.1);
   setMetric('fire_alarm', 0);
-  setMetric('evac_route', 1);
+  setMetric('evac_route', 0);
   setMetric('pv_power', 4.7);
   setMetric('home_load', 1.6);
   setMetric('battery_soc', 76);
@@ -978,11 +972,16 @@ function initialMetrics(): void {
 
 initialMetrics();
 
+function onSimulationAction({ module, action, data }: Events['simulation:action']): void {
+  dispatchModuleAction(module, action, data);
+}
+
 export function startMockFeed(): void {
   if (started) return;
   started = true;
 
   bus.on('metrics:update', onMetricsUpdate);
+  bus.on('simulation:action', onSimulationAction);
   bus.on('mode:set', onModeSet);
 
   seedHistory();
@@ -1000,6 +999,7 @@ export function stopMockFeed(): void {
     timer = undefined;
   }
   bus.off('metrics:update', onMetricsUpdate);
+  bus.off('simulation:action', onSimulationAction);
   bus.off('mode:set', onModeSet);
   listeners.clear();
 }

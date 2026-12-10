@@ -6,16 +6,15 @@ import type * as THREE from 'three';
  * 改动它 = 改动所有人的代码，冻结后请走评审。
  * ============================================================ */
 
-/** 剖面层级：整体 / 去屋顶 / 去屋顶+南墙 */
-export type SectionLevel = 'full' | 'no-roof' | 'no-wall';
+/** 屋顶和南墙可分别隐藏。 */
+export type SectionLevel = 'full' | 'no-roof' | 'no-wall' | 'no-roof-no-wall';
 
 /**
- * 相机模式（v0.3）
+ * 相机模式
  *  orbit = 第三人称轨道（默认）
- *  free  = 第一人称自由漫游：可穿墙、可走全图
- *  visit = 参观模式：固定视高 1.65m、与墙体碰撞（模拟真人看房）
+ *  visit = 第一人称地面参观，固定视高 1.60m，启用墙体碰撞
  */
-export type CameraMode = 'orbit' | 'free' | 'visit';
+export type CameraMode = 'orbit' | 'visit';
 
 /** 四大交互模块的场景模式（由岗位 3 主导） */
 export type SceneMode = 'home' | 'movie' | 'sleep' | 'away';
@@ -111,4 +110,16 @@ export interface PerfStats {
   calls: number;
   /** 每帧三角面数 */
   triangles: number;
+}
+
+/** 同一帧的室内模拟数据，供图表和四类三维效果共同消费。 */
+export interface SimulationState {
+  safety: { fire: boolean; calling: boolean };
+  comfort: { ventilation: boolean; freshAir: boolean; heatmapTemp: boolean; heatmapPm: boolean };
+  green: { pv: number; load: number; grid: number; weather: 'sunny' | 'cloudy' | 'rainy'; rainReuse: boolean };
+  smart: {
+    mode: SceneMode; lightsOn: boolean; brightness: number; colorTemp: number;
+    curtainOpen: number; hvacOn: boolean; freshAir: boolean;
+  };
+  metrics: Record<string, { value: number }>;
 }

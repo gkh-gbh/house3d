@@ -15,6 +15,15 @@ import { applyHighlight, clearHighlightState, type HighlightState } from './high
 
 const DRAG_THRESHOLD_PX = 5;
 
+function isVisible(object: THREE.Object3D): boolean {
+  let node: THREE.Object3D | null = object;
+  while (node) {
+    if (!node.visible) return false;
+    node = node.parent;
+  }
+  return true;
+}
+
 export class Picker {
   private raycaster = new THREE.Raycaster();
   private ndc = new THREE.Vector2();
@@ -60,7 +69,7 @@ export class Picker {
     // recursive=true 才能命中 Group 内部的子网格
     const hits = this.raycaster
       .intersectObjects(this.scene.children, true)
-      .filter((h) => h.object.userData.pickable === true);
+      .filter((h) => h.object.userData.pickable === true && isVisible(h.object));
 
     const hit = hits[0]?.object as THREE.Mesh | undefined;
 
