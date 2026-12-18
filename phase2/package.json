@@ -1,0 +1,22 @@
+{
+  "name": "atrium-tour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "node scripts/serve.mjs --open",
+    "model": "node scripts/rebuild.mjs",
+    "verify": "node qa/geometry.mjs && node qa/motion-check.mjs && node qa/paths.mjs && node qa/analysis.mjs",
+    "test": "npm run verify && npm run build && node qa/test.mjs && node qa/analysis-ui.mjs",
+    "test:tour": "node qa/actor.mjs && node qa/systems.mjs && node qa/routines.mjs && node qa/cinema.mjs && node qa/rest.mjs",
+    "thumbs": "npm run build && node qa/thumb.mjs && npm run build"
+  },
+  "dependencies": {
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "vite": "5.4.21",
+    "playwright-core": "1.65.2"
+  }
+}

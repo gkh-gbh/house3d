@@ -1,0 +1,63 @@
+body{--gold:#efd6a4;--panel:rgba(17,28,31,.81);font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+body:after{background:linear-gradient(#0b19244d,transparent 15%,transparent 68%,#09171dd6)}
+.glass,dialog{border-color:#f1e1c336;box-shadow:0 6px 32px #06101626,inset 0 1px #ffffff0d;backdrop-filter:blur(22px) saturate(125%)}
+header,footer{left:3.65%;right:3.65%}header{top:3.6vh}
+#brand{font-family:"STZhongsong","Songti SC",serif;letter-spacing:7px;font-weight:500;font-size:27px;gap:11px}
+#brand small{font:10px Georgia;letter-spacing:3px;color:var(--gold)}
+#modes,.tools,#rail{border-radius:32px}
+#modes button,.tools button,#rail button{border-radius:25px}
+#modes button{font-size:14px;letter-spacing:.6px;padding:0 clamp(10px,1.28vw,24px)}
+#modes button.active,#playTour{background:linear-gradient(120deg,#fff0cf,#e2c38f);color:#24211b}
+#modes svg{width:17px;height:17px}
+#rail{right:3.65%;padding:5px 3px}
+footer{bottom:3.4vh}
+#loc h1{font-family:"STZhongsong","SimSun",serif;font-size:clamp(22px,2.16vw,40px);letter-spacing:.11em;margin:6px 0 0}
+#loc>div{font-size:12px}#counter{font:14px Georgia;letter-spacing:1px}
+#watch{display:flex;flex-direction:column;align-items:end;gap:7px}
+#playTour{font-size:14px;letter-spacing:.09em;border-radius:26px;height:41px;gap:6px;padding:0 18px;box-shadow:0 3px 17px #0003}
+#playTour:hover{filter:brightness(1.1)}
+#tips{font-size:11px;line-height:1.6;letter-spacing:.06em;color:#fffe}
+#film{padding:8px 5px;border-radius:17px;background:#0e1c20bf}
+#views{max-width:min(58vw,980px)}.shot{width:clamp(80px,7.7vw,122px);height:clamp(59px,7.8vh,82px);border-radius:10px;border-width:1px}
+.shot span{font-size:12px;letter-spacing:.055em;padding-bottom:5px}
+.shot.selected{box-shadow:inset 0 0 0 1px #ffde9e}.shot.selected:before{width:5px;height:5px}
+#console{border-color:#f0dcad4a;background:linear-gradient(135deg,#142628ed,#101c22f7);backdrop-filter:blur(20px)}
+#channels{position:sticky;top:-17px;padding-top:10px;background:linear-gradient(#142628,#142528f7);z-index:1;margin-top:-8px}
+#loading{background:radial-gradient(ellipse at center,#243739,#0c1c22);font-family:"SimSun",serif;letter-spacing:.15em}
+#loading p{font-family:"Microsoft YaHei",sans-serif;opacity:.7}
+#cinema{position:fixed;inset:0;z-index:8;background:linear-gradient(transparent 67%,#03090f7d)}
+#cinema:before,#cinema:after{position:absolute;content:'';height:5.5%;left:0;right:0;background:#070d11}
+#cinema:after{bottom:0}
+#curtainFade{position:absolute;inset:0;background:#070d11;pointer-events:none}
+body.cinematic header,body.cinematic footer,body.cinematic #rail,body.cinematic:after,body.cinematic #notice{display:none}
+#cineCopy{position:absolute;left:5%;bottom:14%;text-shadow:0 1px 16px #0009;pointer-events:none}
+#cineName{display:block;font:clamp(25px,2.8vw,56px) "SimSun",serif;letter-spacing:.22em;margin-top:13px}
+#cineSub{font:12px Georgia;color:#ffe1a8;letter-spacing:.23em;white-space:pre}
+#endFilm{position:absolute;right:4.5%;top:8%;border-radius:30px;padding:0 17px;background:#0c191e97;border:1px solid #fff6;opacity:.75}
+#endFilm:hover{opacity:1}
+#timeline{display:flex;position:absolute;left:4.5%;right:4.5%;bottom:6.6%;align-items:center;gap:19px}
+#chapters{flex:1;display:flex;gap:5px}
+#chapters button{padding:0;position:relative;display:block}
+#chapters button:hover{background:none}
+#chapters button:before,#chapters i{position:absolute;content:'';height:3px;background:#ffffff52;left:0;right:0;top:18px}
+#chapters button:hover:before{background:#fffc}
+#chapters i{background:var(--gold);transform-origin:left}
+#transport{padding:0 9px;letter-spacing:.13em}
+#transport:before{content:'';border-left:10px solid white;border-top:7px solid transparent;border-bottom:7px solid transparent}
+#transport.playing:before{width:4px;height:13px;border:solid white;border-width:0 3px}
+#timecode{font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:1190px){
+ #film{left:50%;right:auto;transform:translateX(-50%)}#views{max-width:54vw}
+ #modes button{font-size:13px;padding:0 10px}#brand{font-size:21px}
+ #playTour{padding:0 12px}
+}
+@media(max-width:1050px){#modes button{gap:3px;font-size:12px;padding:0 8px}#brand{font-size:19px;gap:5px}#brand svg{width:33px}#day{gap:3px;padding:0 7px}}
+@media(max-width:840px),(max-height:560px){
+ header{top:11px}#modes{top:69px}#film{left:0;right:0;transform:none}#views{max-width:calc(100% - 62px)}
+ #watch{position:absolute;bottom:99px;right:0}#playTour{height:34px;font-size:12px}
+ footer{bottom:10px}#brand{font-size:20px}#brand small{font-size:8px}
+ #timeline{gap:5px}#cineSub{font-size:10px}#transport,#timecode{font-size:11px}
+}
+@media(max-width:550px){#modes svg{display:none}#modes button{font-size:12px;padding:0 7px;letter-spacing:0}#rail{right:9px}}
+@media(max-height:560px){#modes{top:0;left:0;transform:none}#modes svg{display:none}#watch{bottom:78px}.shot{height:49px}#rail{padding:1px}#rail button{height:29px}}
+@media(max-width:365px){#modes button{font-size:11px;padding:0 5px}}

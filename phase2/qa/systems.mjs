@@ -1,0 +1,33 @@
+import {page,snap,close,errors} from './open.mjs'
+import assert from 'node:assert/strict'
+const click=k=>page.click('#instrument [data-do="'+k+'"]',{timeout:18000})
+const tab=k=>page.click('[data-tab="'+k+'"]')
+const slider=(id,n)=>page.locator('#'+id).fill(String(n))
+const read=fn=>page.evaluate(fn)
+const wait=ms=>page.waitForTimeout(ms)
+const shot=async n=>{await snap(n);console.log(n,await read(()=>tour.lab.tab))}
+try{
+ await page.click('#lab')
+ await shot('safe')
+ await click('call');await shot('alarm');await click('map');await shot('locator')
+ await click('call');await click('call');assert.equal(await read(()=>tour.lab.data.stage),3)
+ await click('call');await click('map');await click('site1');await shot('suite')
+ await click('site2');await shot('hall')
+ await tab('comfort');await wait(600);await shot('comfort')
+ await slider('opening',0);await click('fan');await slider('hour',18)
+ await shot('closed')
+ await click('room1');await slider('opening',100);await wait(600);await shot('patio')
+ await tab('green');await shot('green')
+ await slider('hour',20);await slider('load',6)
+ await shot('night')
+ assert.equal(await read(()=>tour.lab.power.utility),3.5)
+ await click('equipment');await shot('power')
+ await tab('smart');await shot('follow')
+ await click('follow');await shot('lights')
+ await click('routine2');await click('device1');await wait(700);await shot('sleep')
+ await click('routine3');await click('device2');await shot('cinema')
+ await click('routine1');await click('device3');await shot('away')
+ await page.setViewportSize({width:390,height:844});await tab('green');await shot('mobile-system')
+ await page.click('#person');await shot('return')
+ assert.deepEqual(errors,[])
+}finally{await close()}

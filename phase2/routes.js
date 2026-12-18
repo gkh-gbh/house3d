@@ -1,0 +1,121 @@
+// Coordinates [east, south]. The two walkable plans connect only via the stair spine.
+export const places=[
+ {name:'泳池露台',p:[0,8.2],f:0,face:0},
+ {name:'挑空客厅',p:[1.79,2.91],f:0,face:Math.PI},
+ {name:'客厅沙发',p:[-.199,1.49],f:0,face:Math.PI/2,seat:[-.835,1.49,.575]},
+ {name:'家庭影院',p:[8.18,2.00],f:0,face:Math.PI,seat:[8.18,2.665,.555]},
+ {name:'主人套房',p:[8.767,.954],f:1,face:1.345},
+ {name:'衣帽间',p:[8.165,-2.87],f:1,face:1.57},
+ {name:'主卫',p:[11.139,-2.697],f:1,face:3.04},
+ {name:'空中花园',p:[-7.55,-.448],f:1,face:-1.19},
+ {name:'入户门厅',p:[2.64,-4.32],f:0,face:0},
+]
+export const landings=[[4.95,4.11],[4.95,-4.18]]
+// The ground-floor hallway passes below the upper landing. Never snap up to it.
+export function walkingHeight(x,z,previous){
+ const floor=previous>1.9?3.8:0
+ if(x<=4.36||x>=5.57||z>=3.79||z<=-3.51)return floor
+ const ramp=Math.max(0,Math.min(3.8,(3.5-z)*3.8/6.6))
+ return Math.abs(ramp-previous)<.22?ramp:floor
+}
+const spacing=.12,width=225,rows=202, count=width*rows
+const coord=i=>[(i%width-112)*spacing,(Math.floor(i/width)-56)*spacing]
+const cell=([x,z])=>Math.round(z/spacing+56)*width+Math.round(x/spacing+112)
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+export function plan(blockers){
+ const grids=[0,1].map(f=>{
+  const boxes=blockers.filter(p=>p.hi.y>3.8*f+.29&&p.lo.y<3.8*f+1.72)
+  function valid(x,z,margin=.235){
+   if(f){
+    if(!(x>=6&&x<=13.14&&z>=-5.91&&z<=8.67||x<=-6&&x>=-13.21&&z>=-6.1&&z<=8.62||Math.abs(x)<=6&&z<=-3.38&&z>=-5.77))return false
+   }else{
+    if(x< -12.85||x>12.85||z>10.52||z< -5.88)return false
+    if(x>3.83&&x<6&&z> -3.32&&z<3.73)return false
+   }
+   for(const {lo,hi} of boxes)if(x>lo.x-margin&&x<hi.x+margin&&z>lo.z-margin&&z<hi.z+margin)return false
+   return true
+  }
+  const grid=Uint8Array.from({length:count},(_,i)=>valid(...coord(i))?1:0)
+  function clear(a,b){
+   // Sweep the expanded obstacles analytically so a smoothed diagonal cannot
+   // clip a jamb between samples. Keep the grid checks for floor boundaries.
+   const dx=b[0]-a[0], dz=b[1]-a[1], pad=.218
+   for (const {lo,hi} of boxes) {
+    let near=0,far=1
+    if (dx===0) { if(a[0]<=lo.x-pad||a[0]>=hi.x+pad) continue }
+    else {
+     const x0=(lo.x-pad-a[0])/dx,x1=(hi.x+pad-a[0])/dx
+     near=Math.max(near,Math.min(x0,x1));far=Math.min(far,Math.max(x0,x1))
+     if(near>far)continue
+    }
+    if (dz===0) { if(a[1]<=lo.z-pad||a[1]>=hi.z+pad) continue }
+    else {
+     const z0=(lo.z-pad-a[1])/dz,z1=(hi.z+pad-a[1])/dz
+     near=Math.max(near,Math.min(z0,z1));far=Math.min(far,Math.max(z0,z1))
+    }
+    if(near<=far)return false
+   }
+   const n=Math.ceil(dist(a,b)/.05)
+   for(let i=0;i<=n;i++){
+    const k=i/(n||1)
+    if(!valid(a[0]*(1-k)+b[0]*k,a[1]*(1-k)+b[1]*k,.218))return false
+   }
+   return true
+  }
+  function route(start,end){
+   const goal=cell(end)
+   let first=cell(start)
+   if(!grid[first]){
+    let near=Infinity
+    grid.forEach((v,i)=>{if(v&&dist(coord(i),start)<near){first=i;near=dist(coord(i),start)}})
+    if(near>.43)return null
+   }
+   if(!grid[goal])return null
+   const open=new Set([first]),cost=new Float64Array(count).fill(Infinity),rank=cost.slice(),parent=new Int32Array(count).fill(-1)
+   cost[first]=0;rank[first]=0
+   while(open.size){
+    let u=-1,score=Infinity
+    for(const v of open)if(rank[v]<score){score=rank[v];u=v}
+    if(u===goal){
+     const rev=[end]
+     for(let j=u;j>=0;j=parent[j])rev.push(coord(j))
+     rev.push(start);rev.reverse()
+     const path=[]
+     for(let j=0;j<rev.length-1;){
+      let k=rev.length-1
+      while(k>j+1&&!clear(rev[j],rev[k]))k--
+      path.push(rev[k]);j=k
+     }
+     return path
+    }
+    open.delete(u)
+    for(const dx of [-1,0,1])for(const dz of [-width,0,width]){
+     const v=u+dx+dz
+     if(!grid[v]||!grid[u+dx]||!grid[u+dz])continue
+     const g=cost[u]+(dx&&dz?Math.SQRT2:1)
+     if(g>=cost[v])continue
+     parent[v]=u;cost[v]=g;rank[v]=g+dist(coord(v),end)/spacing;open.add(v)
+    }
+   }
+   return null
+  }
+  return {route,valid}
+ })
+ return {grids,find(x,z,height,d){
+  const onStair=x>4&&x<5.9&&z>=-3.13&&z<=3.54
+  const f=onStair?d.f:Number(height>3)
+  let start=[x,z],points=[]
+  if(onStair){start=landings[f];points.push([4.95,z],start)}
+  if(f!==d.f){
+   const first=grids[f].route(start,landings[f])
+   if(!first)return null
+   start=landings[d.f];points.push(...first,start)
+  }
+  const last=grids[d.f].route(start,d.p)
+  return last?points.concat(last):null
+ }}
+}
+export function solid(p){
+ const n=p.name.split('.')[0]
+ return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Island|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Grand piano|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Keyboard|Stool|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
+}

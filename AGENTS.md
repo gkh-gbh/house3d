@@ -1,5 +1,11 @@
 # AGENTS.md — 「好房子」三维可视化系统协作规范
 
+## 阶段入口
+
+先读本仓库的 `CONTRACT.md`，再运行 `git branch --show-current`。下文的成员、分支、路径和接口约定继续适用于第一阶段原工程。
+
+第二阶段镜庭别墅独立放在 [phase2/](phase2/)，其代码、模型和审查资料（`docs/atrium-review/`）使用 [第二阶段协作规范](phase2/AGENTS.md)。仅处理第二阶段时按任务分工，可在专用分支跨模块联调，无需重复询问原岗位。不得借此修改第一阶段实现。
+
 本项目为 Vite + TypeScript + Three.js 课程工程。执行任何编码、资源修改或 Git 操作前，**必须先阅读根目录的 `CONTRACT.md`**，并严格遵守本文件规范。
 
 ## 0. 身份识别（开工第一步）
@@ -41,3 +47,4 @@
    # 若本地已有分支直接切换；否则从远端追踪或基于 origin/main 新建
    git checkout <专属分支> 2>/dev/null || git checkout -b <专属分支> origin/main
    git merge origin/main
+   ```

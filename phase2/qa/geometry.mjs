@@ -1,0 +1,441 @@
+// Run directly with node qa/geometry.mjs. All probes use the exported scene in
+// metres, Y up. The device catalogue alone uses Blender's (X, Y, Z) axes.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { Box3, Matrix4, Ray, Triangle, Vector3 } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { doorSign, maxWindowAngle, slideOffset } from '../motion.js'
+
+const read = name => readFileSync(new URL('../' + name, import.meta.url))
+const meta = JSON.parse(read('public/index.json'))
+const { devices } = meta
+const file = read('public/villa.glb')
+const glb = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), '')
+const parts = []
+const mm = d => Math.round(d * 10000) / 10
+const epsilon = 0.00001 // index.json rounds coordinates to five decimals.
+const v = (x, y, z) => new Vector3(x, y, z)
+const ofType = type => parts.filter(p => p.type === type)
+const deviceParts = id => parts.filter(p => p.id === id || devices[p.id]?.parent === id)
+const pivot = id => {
+  const [x, y, z] = devices[id].position
+  return v(x, z, -y)
+}
+function expectCount(list, count, title) {
+  assert.equal(list.length, count, `${title} 数量异常，预期 ${count}，得到 ${list.length}`)
+  return list
+}
+
+// Read the face ranges used by the live picker. Recompute the bounds of every
+// range from its indexed vertices before accepting any QA measurements.
+function validateBundle() {
+  const meshes = glb.scene.children
+  assert.deepEqual(meshes.map(m => m.name).sort(), Object.keys(meta.groups).sort(), 'GLB 批次与索引不匹配')
+  assert.deepEqual(devices, JSON.parse(read('model/devices.json')), '设备目录和导出版本不一致')
+  const names = new Set()
+  let triangles = 0
+  for (const mesh of meshes) {
+    const { index, attributes: { position, normal, color } } = mesh.geometry
+    assert(mesh.matrix.equals(new Matrix4()), mesh.name + ' 存在未烘焙的变换')
+    assert(index.count % 3 === 0 && normal.count === position.count && color.count === position.count)
+    const point = v()
+    let start = 0
+    for (const [end, name, group, mat, id, lo, hi] of meta.groups[mesh.name]) {
+      assert(Number.isInteger(end) && start < end && end * 3 <= index.count, name + ' 面范围错误')
+      assert(name && !names.has(name), name + ' 重名或缺名')
+      names.add(name)
+      assert(!id || devices[id]?.parts.includes(name), name + ' 设备引用异常')
+      const box = new Box3()
+      for (let i = start * 3; i < end * 3; i++) {
+        const j = index.getX(i)
+        assert(j < position.count, name + ' 顶点索引越界')
+        box.expandByPoint(point.fromBufferAttribute(position, j))
+      }
+      assert(box.min.distanceTo(v(...lo)) <= epsilon && box.max.distanceTo(v(...hi)) <= epsilon, name + ' 索引与实际边界不一致')
+      parts.push({ name, type: name.split('.')[0], group, mat, id, box, center: box.getCenter(v()), index, position, start, end })
+      start = end
+    }
+    assert.equal(start * 3, index.count, mesh.name + ' 有未索引三角面')
+    triangles += start
+  }
+  assert.equal(triangles, meta.triangles)
+  assert.equal(parts.length, meta.parts)
+  for (const [id, d] of Object.entries(devices)) {
+    assert(d.parts.length && d.label && d.position.length === 3 && d.position.every(Number.isFinite), id + ' 属性不完整')
+    assert(!d.parent || devices[d.parent], id + ' 父设备缺失')
+    assert.deepEqual(parts.filter(p => p.id === id).map(p => p.name).sort(), [...d.parts].sort(), id + ' 构件不匹配')
+  }
+  for (let i = 1; i <= 9; i++) expectCount(deviceParts('DOOR.0'+i).filter(p => p.type === 'Pivot'), 1, 'DOOR.0'+i)
+  console.log(`✓ 模型与索引同步，共 ${parts.length} 个构件，${triangles} 个三角面，${Object.keys(devices).length} 个设备`)
+}
+validateBundle()
+
+// Run independent checks even if an earlier one fails. Fail fast only when
+// the mesh/index contract itself is broken and measurements would be invalid.
+const failures = []
+function check(name, measure) {
+  try {
+    const note = measure()
+    console.log(`✓ ${name}  ${note}`)
+  } catch (error) {
+    if (!(error instanceof assert.AssertionError)) throw error
+    failures.push(name)
+    console.error(`✗ ${name}  ${error.message}`)
+  }
+}
+
+check('平开与滑动定位', () => {
+  for (const leaf of ofType('Pivot')) {
+    const { id } = leaf
+    const axis = pivot(id)
+    const { min, max } = leaf.box
+    const [span, normal] = max.x-min.x > max.z-min.z ? ['x','z'] : ['z','x']
+    assert(Math.abs(min.y - axis.y) <= epsilon, id + ' 基准标高偏离门扇底边')
+    const inset = id === 'DOOR.09' ? 0 : .005
+    assert(Math.min(Math.abs(axis[span]-min[span]+inset),Math.abs(axis[span]-max[span]-inset)) <= epsilon, id + ' 转轴或滑动参考点偏离门扇端部')
+    if (id === 'DOOR.09') {
+      assert(leaf.box.distanceToPoint(axis) <= epsilon, id + ' 滑动参考点错误')
+    } else {
+      const travel = leaf.center.clone().sub(axis).applyAxisAngle(v(0,1,0), doorSign(id)*Math.PI/2)
+      const offset = axis[normal] - leaf.center[normal]
+      assert(offset * travel[normal] > 0 && Math.abs(Math.abs(offset)-.056) <= epsilon, id + ' 铰链应偏向开启侧 56 mm')
+    }
+  }
+  return '8 个平开铰点位于开启侧，主卫滑门原点在门扇端部'
+})
+
+// Double-sided first hit on the actual triangles. Broad-phase boxes never
+// establish contact on their own (common false positives near tile joints).
+const a = v(), b = v(), c = v(), hit = v()
+function trace(objects, origin, direction, far = Infinity) {
+  const ray = new Ray(origin, direction)
+  let closest
+  for (const p of objects) {
+    if (!ray.intersectsBox(p.box)) continue
+    for (let i = p.start * 3; i < p.end * 3; i += 3) {
+      a.fromBufferAttribute(p.position, p.index.getX(i))
+      b.fromBufferAttribute(p.position, p.index.getX(i + 1))
+      c.fromBufferAttribute(p.position, p.index.getX(i + 2))
+      if (p.transform) {
+        a.applyMatrix4(p.transform)
+        b.applyMatrix4(p.transform)
+        c.applyMatrix4(p.transform)
+      }
+      if (!ray.intersectTriangle(a, b, c, false, hit)) continue
+      const distance = hit.distanceTo(origin)
+      if (distance > far) continue
+      closest = { part: p, distance }
+      far = distance
+    }
+  }
+  return closest
+}
+
+// Nine probes in the inner footprint of the pot or foot. A seam may fall
+// beneath one probe; require most of the footprint to rest on the support.
+function floorGap(p, surfaces) {
+  const r = (p.box.max.x - p.box.min.x) * .23
+  const gaps = []
+  for (let i = 0; i < 9; i++) {
+    const angle = i * Math.PI / 4
+    const q = p.center.clone()
+    if (i) q.add(v(r * Math.sin(angle), 0, r * Math.cos(angle)))
+    q.y = p.box.min.y + .025
+    const result = trace(surfaces, q, v(0,-1,0))
+    gaps.push(result ? result.distance - .025 : Infinity)
+  }
+  const gap = gaps.sort((x,y) => Math.abs(x) - Math.abs(y))[5]
+  assert(Math.abs(gap) <= .002 + epsilon, p.name + ' 底部与支承面相差 ' + mm(gap) + ' mm')
+  return Math.abs(gap)
+}
+const floors = parts.filter(p => ['Limestone','Ivory cornice','Ipe'].includes(p.type))
+check('花瓶与花束', () => {
+  const tables = parts.filter(p => ['Table','Coffee table','Column','Desk','Marble'].includes(p.type))
+  const gaps = expectCount(ofType('Ceramic'), 6, '花瓶').map(p => {
+    const gap = floorGap(p, tables)
+    const stems = ofType('Stem').filter(s => s.group === p.group && s.mat === 'fern' &&
+      Math.hypot(s.center.x - p.center.x, s.center.z - p.center.z) < .18 &&
+      Math.abs(s.box.min.y - p.box.max.y) < .05)
+    expectCount(stems, 8, p.name + ' 瓶口附近的花茎')
+    return gap
+  })
+  return '6 组，最大支承偏差 ' + mm(Math.max(...gaps)) + ' mm'
+})
+check('落地花盆', () => {
+  for (const p of expectCount(ofType('Planter'), 9, '花盆')) floorGap(p, floors)
+  return '9 只均接地'
+})
+check('床头柜', () => {
+  for (const p of expectCount(ofType('Nightstand'), 4, '床头柜')) floorGap(p, ofType('Carpet'))
+  return '客卧与主卧 4 件均与地毯贴合'
+})
+check('客厅画册', () => {
+  const stack = expectCount(ofType('Album'), 3, '画册').sort((p,q) => p.center.y - q.center.y)
+  const vase = ofType('Ceramic').find(p => p.group === 'A3 Lounge')
+  assert(vase, '客厅花瓶缺失')
+  // The books are rotated. Measure the actual plan projection against the
+  // widest circular envelope of the vase, not two axis-aligned rectangles.
+  const centre = vase.center.clone().setY(0)
+  const triangle = new Triangle()
+  let clearance = Infinity
+  for (const [i, p] of stack.entries()) {
+    floorGap(p, i === 0 ? ofType('Coffee table') : [stack[i-1]])
+    for (let j = p.start * 3; j < p.end * 3; j += 3) {
+      triangle.a.fromBufferAttribute(p.position,p.index.getX(j)).setY(0)
+      triangle.b.fromBufferAttribute(p.position,p.index.getX(j+1)).setY(0)
+      triangle.c.fromBufferAttribute(p.position,p.index.getX(j+2)).setY(0)
+      if (triangle.getArea() < 1e-12) continue
+      const d = triangle.closestPointToPoint(centre,hit).distanceTo(centre)
+      clearance = Math.min(clearance,d - vase.box.getSize(v()).x / 2)
+    }
+  }
+  assert(Number.isFinite(clearance) && clearance > 0, '画册与花瓶最宽投影相交')
+  return '三本逐层承托，距花瓶最宽投影 ' + mm(clearance) + ' mm'
+})
+check('钢琴脚', () => {
+  const feet = ofType('Column').filter(p => p.group === 'A7 Piano' && p.mat === 'gold')
+  for (const foot of expectCount(feet, 3, '脚套')) floorGap(foot, floors)
+  return '3 个脚套均接地'
+})
+
+// The support ends are planar, measured along the local wall normal.
+function wallCheck(title, list, count, direction) {
+  check(title, () => {
+    const walls = ofType('Wall')
+    const gaps = expectCount(list, count, title).map(p => {
+      const surface = trace(walls, p.center, direction)
+      const thickness = Math.abs(p.box.getSize(v()).dot(direction))
+      const gap = (surface?.distance ?? Infinity) - thickness / 2
+      assert(Math.abs(gap) <= .002 + epsilon, p.name + ' 与墙面相差 ' + mm(gap) + ' mm')
+      return gap
+    })
+    return count + ' 件，最大离墙空隙 ' + mm(Math.max(0, ...gaps)) + ' mm'
+  })
+}
+wallCheck('南墙灯背', ofType('Wall lantern'), 2, v(0,0,-1))
+wallCheck('折叠凳支架', ofType('Seat hinge'), 4, v(-1,0,0))
+wallCheck('主卫镜背', ofType('Mirror').filter(p => p.mat === 'gold' && p.group === 'B4 Spa'), 2, v(-1,0,0))
+
+check('楼梯踏面与净空', () => {
+  const steps = expectCount(ofType('Oak tread'), 22, '踏步').sort((a,b) => a.center.y - b.center.y)
+  let headroom = Infinity
+  for (const [i, p] of steps.entries()) {
+    assert(Math.abs(p.box.max.y - (i+1)*3.8/22) < epsilon, p.name + ' 与人物楼梯步高不一致')
+    assert(Math.abs(p.center.z - (3.35 - .3*i)) < epsilon, p.name + ' 踏步位置错误')
+    for (const x of [4.4,4.96,5.52]) {
+      const ceiling = trace(parts, v(x, p.box.max.y + epsilon, p.center.z), v(0,1,0))
+      assert(ceiling, p.name + ' 上方缺屋面')
+      headroom = Math.min(headroom, ceiling.distance + epsilon)
+    }
+  }
+  assert(headroom >= 2.2, '踏步抽样净空仅 ' + mm(headroom) + ' mm')
+  return '66 点，最低净空 ' + mm(headroom) + ' mm'
+})
+check('梯段两侧防护', () => {
+  const barrier = parts.filter(p => ['Stair glass','Baluster'].includes(p.type))
+  let maxGap = 0
+  // At three heights above the line connecting tread centres, sample at 10 mm.
+  for (const side of [-1,1]) for (const h of [.22,.50,.78]) {
+    let gap = 0
+    for (let i = 0; i <= 630; i++) {
+      const origin = v(4.96, (1 + i / 30)*3.8/22 + h, 3.35 - i*.01)
+      gap = trace(barrier, origin, v(side,0,0), .98) ? 0 : gap+10
+      maxGap = Math.max(maxGap, gap)
+    }
+  }
+  assert(maxGap <= 110, '梯侧连续未遮挡区约 ' + maxGap + ' mm')
+  return '两侧各 3 条斜线，最大未遮挡间距约 ' + maxGap + ' mm'
+})
+check('阳台与连廊栏板', () => {
+  const rails = ofType('Balustrade')
+  const caps = expectCount(rails.filter(p => p.mat === 'gold'), 9, '栏杆压顶（含主卧低窗）')
+  const height = Math.min(...caps.map(p => p.box.max.y - 3.8))
+  assert(height >= 1.2 - epsilon, '最低压顶距楼面 ' + mm(height) + ' mm')
+  const glass = rails.filter(p => p.mat === 'glass')
+  for (const cap of caps) {
+    const vertical = cap.box.getSize(v()).x < .1
+    const normal = vertical ? v(1,0,0) : v(0,0,1)
+    const axis = vertical ? 'z' : 'x'
+    let gap = 0
+    for (let t = cap.box.min[axis]; t <= cap.box.max[axis]; t += .025) {
+      const point = cap.center.clone().addScaledVector(normal,-.15)
+      point[axis] = t
+      point.y = cap.box.min.y - .08
+      gap = trace(glass, point, normal, .3) ? 0 : gap + .025
+      assert(gap <= .11, cap.name + ' 压顶下方缺少连续填板')
+    }
+  }
+  return '9 段压顶（含主卧低窗），最低 ' + mm(height) + ' mm'
+})
+
+function around(origin, rotation) {
+  return new Matrix4().makeTranslation(origin).multiply(rotation)
+    .multiply(new Matrix4().makeTranslation(origin.clone().negate()))
+}
+function openDoor(p) {
+  const id = devices[p.id]?.parent || p.id
+  if (!id.startsWith('DOOR.')) return p
+  let transform
+  if (id === 'DOOR.09') {
+    const [dx,dz] = slideOffset(id, 1)
+    transform = new Matrix4().makeTranslation(dx,0,dz)
+  } else {
+    transform = around(pivot(id), new Matrix4().makeRotationY(doorSign(id) * Math.PI * .495))
+  }
+  return { ...p, transform, box: p.box.clone().applyMatrix4(transform) }
+}
+const opened = parts.map(openDoor)
+check('九扇门及两处卫生间地面', () => {
+  const rails = ofType('Rail')
+  const floorLevel = p => p.center.y > 3.8 ? 3.8 : 0
+  const sills = ofType('Pivot').map(p => {
+    const hit = trace(rails, p.center, v(0,-1,0))
+    assert(hit, p.id + ' 下方缺少底框')
+    const top = hit.part.box.max.y
+    assert(top <= p.box.min.y + epsilon, p.id + ' 门扇侵入底框')
+    return top - floorLevel(p)
+  })
+  const tiles = expectCount(ofType('Tile'), 2, '卫生间地面').map(p => p.box.max.y - floorLevel(p))
+  const high = Math.max(...sills)
+  const note = `最高底框 ${mm(high)} mm，卫浴地面相对楼层高差 ${tiles.map(mm).join(' / ')} mm`
+  assert([...sills,...tiles].every(h => h >= -epsilon && h <= .015+epsilon), note)
+  return note
+})
+check('入户门槛与平台', () => {
+  const [landing] = expectCount(ofType('Entry landing'), 1, '门外平台')
+  const door = ofType('Pivot').find(p => p.id === 'DOOR.05')
+  const threshold = trace(ofType('Rail'), v(landing.center.x,.2,door.center.z), v(0,-1,0))
+  assert(threshold, '未找到门槛')
+  const high = .2 - threshold.distance
+  const step = Math.max(Math.abs(high), Math.abs(high - landing.box.max.y), Math.abs(landing.box.max.y))
+  const leaves = opened.filter(p => ['DOOR.05','DOOR.06'].includes(devices[p.id]?.parent || p.id))
+  const depth = Math.min(...leaves.map(p => p.box.min.z)) - landing.box.min.z
+  const note = `最大高差 ${mm(step)} mm，门全开时平台最小余深约 ${mm(depth)} mm`
+  assert(step <= .015 + epsilon && depth >= 1.5 - epsilon, note)
+  return note
+})
+check('入户坡道与双侧扶手', () => {
+  const [slope] = expectCount(ofType('Sloped walk'), 1, '入户坡道')
+  const [top] = expectCount(ofType('Entry landing'), 1, '门外平台')
+  const [end] = expectCount(ofType('End landing'), 1, '坡底平台')
+  const ratio = slope.box.getSize(v()).z / (top.box.max.y - end.box.max.y)
+  assert(ratio >= 12 && Math.abs(top.box.min.z - slope.box.max.z) < .002 && Math.abs(end.box.max.z - slope.box.min.z) < .002, '坡段未接平台或过陡')
+  const rails = parts.filter(p => p.group === slope.group && p.type === 'Stem')
+  for (const side of [-1,1]) for (let i = 1; i < 20; i++) {
+    const z = slope.box.min.z + slope.box.getSize(v()).z * i/20
+    const floor = trace([slope], v(slope.center.x,1,z), v(0,-1,0))
+    assert(floor, '坡道表面缺失')
+    const rail = trace(rails, v(slope.center.x,1-floor.distance+.89,z), v(side,0,0), 1.25)
+    assert(rail, '坡道在 Z = ' + z.toFixed(3) + ' m 缺扶手或扶手标高异常')
+  }
+  for (const side of [-1,1]) for (const t of [.25,.5,.75]) {
+    const z = top.box.min.z + top.box.getSize(v()).z * t
+    assert(trace(rails, v(top.center.x, top.box.max.y+.89, z), v(side,0,0), 1.25), '平台两侧缺扶手')
+  }
+  return '坡比 1∶' + ratio.toFixed(2) + '，两侧各 22 个扶手采样点（含平台）'
+})
+check('瑜伽垫与洗衣机', () => {
+  const [machine] = expectCount(ofType('Laundry'), 1, '洗衣机')
+  const mats = expectCount(ofType('Yoga mat'), 2, '瑜伽垫')
+  const gap = Math.min(...mats.map(p => machine.box.min.z - p.box.max.z))
+  assert(gap >= 0, '洗衣机与瑜伽垫南北向包围盒重叠 ' + mm(-gap) + ' mm')
+  return '南北向最小净距 ' + mm(gap) + ' mm'
+})
+check('泳池标高与下水台阶', () => {
+  const [water] = expectCount(ofType('Water'), 1, '水面')
+  const [bottom] = expectCount(ofType('Pool floor'), 1, '池底')
+  const depth = water.box.max.y - bottom.box.max.y
+  assert(Math.abs(depth-1.2) <= epsilon, '水面到平底 ' + mm(depth) + ' mm')
+  // A cosmetic lowered pool bottom alone is insufficient if terrain still
+  // fills the tank. Check that the first surface under the water is the floor.
+  const solids = parts.filter(p => p !== water)
+  for (const x of [-5,0,7]) for (const dz of [-2,0,2]) {
+    const ray = v(x,water.box.max.y,water.center.z+dz)
+    const surface = trace(solids,ray,v(0,-1,0))
+    assert(surface?.part === bottom, '下方检测到 ' + surface?.part.name + '，请复核池底与地形')
+  }
+  const steps = expectCount(ofType('Immersed step'), 6, '下水台阶').sort((a,b) => a.center.x-b.center.x)
+  let previous = water.box.max.y
+  for (const p of steps) {
+    assert(p.box.max.y < previous && Math.abs(p.box.min.y-bottom.box.max.y) <= epsilon, p.name + ' 下水台阶位置异常')
+    previous = p.box.max.y
+  }
+  return '平底区 9 点均无遮挡，水面至池底 ' + mm(depth) + ' mm，6 级台阶'
+})
+check('厨房外开窗与雨水设备', () => {
+  const rain = deviceParts('GREEN.RAIN')
+  assert(rain.some(p => p.type === 'Cistern'), '缺少雨水罐')
+  // Conservative continuous sweep. Enclose each 1% arc with its endpoints
+  // plus the sagitta bound r * angle² / 8 in all directions.
+  let gap = Infinity
+  for (const id of ['COMFORT.WINDOW.L','COMFORT.WINDOW.R']) {
+    const hinge = pivot(id)
+    const window = deviceParts(id)
+    assert(window.some(p => p.type === 'Glazing') && window.some(p => p.type === 'Stile'), id + ' 窗扇不完整')
+    for (const p of window) {
+      const radius = p.center.distanceTo(hinge) + p.box.getSize(v()).length()/2
+      let previous = p.box
+      for (let i = 1; i <= 100; i++) {
+        const turn = around(hinge, new Matrix4().makeRotationX(i * maxWindowAngle / 100))
+        const current = p.box.clone().applyMatrix4(turn)
+        const hull = previous.clone().union(current).expandByScalar(radius * (maxWindowAngle/100)**2 / 8)
+        for (const q of rain) {
+          const d = Math.hypot(...['x','y','z'].map(k => Math.max(0, hull.min[k]-q.box.max[k], q.box.min[k]-hull.max[k])))
+          gap = Math.min(gap,d)
+          assert(d > 0, `${p.name} 与 ${q.name} 在 ${i-1}%–${i}% 行程包围盒相交，需进一步检查`)
+        }
+        previous = current
+      }
+    }
+  }
+  return '两扇窗全程包围盒最小间距 ' + mm(gap) + ' mm'
+})
+
+// P05 repeat survey. Fixed target grids match the reference report. Eye
+// locations follow the centres of the current dining chairs. Cast to the
+// first triangle, ignoring transparency, head orientation and runtime props.
+const grid = (xs, norths, height) => xs.flatMap(x => norths.map(y => v(x,height,-y)))
+const beds = ['Mattress','Runner','Duvet','Pillow','Accent']
+const guest = grid([-11.6,-11.05,-10.5],[.60,1.37,2.14],.65)
+const suite = grid([10.5,11.05,11.6],[-3.4,-2.73,-2.06],4.45)
+const toilet = grid([-6.855,-6.755,-6.655],[5.1,5.26,5.42],.44)
+const chairs = ofType('Saddle').map(p => p.center.clone().setY(1.2))
+const surveys = [
+  ['餐椅→客床', chairs, guest, beds],
+  ['餐厨过渡区→客卫', grid([-5.2],[1.6,2,2.4,2.8,3.2,3.6,4],1.55), toilet, ['WC','Seat lid']],
+  ['门厅→客床', grid([2.85],[5.4],1.55), guest, beds],
+  ['连廊→主床', grid([4.9,5.7],[3.7,4.25,4.8],5.35), suite, beds]
+]
+console.log('P05 静态视线抽检，每处 9 个目标点。餐椅中心眼高 1.20 m，站姿眼高 1.55 m。双面遮挡，不含人物和网页附加软装。')
+for (const [label, eyes, targets, types] of surveys) {
+  check(label, () => {
+    assert(eyes.length > 0, label + ' 缺少眼点')
+    // First establish that the target still exists at every sample. Otherwise
+    // a deleted or relocated bed could falsely appear to be well screened.
+    const objects = parts.filter(p => types.includes(p.type))
+    for (const sample of targets) {
+      const above = sample.clone().add(v(0,.5,0))
+      assert(trace(objects, above, v(0,-1,0), .51), label + ' 目标网格有变，请重设采样位置')
+    }
+    const [closed, open] = [parts, opened].map(objects => eyes.map(origin => {
+      return targets.filter(target => {
+        const dir = target.clone().sub(origin)
+        const far = dir.length()
+        const first = trace(objects, origin, dir.normalize(), far)
+        return first && types.includes(first.part.type)
+      }).length
+    }))
+    const total = eyes.length * targets.length
+    const n = open.reduce((a,b) => a+b,0)
+    assert(!closed.some(Boolean), label + ' 关门仍可见')
+    const note = `关门 0/${total}，全开 ${n}/${total} 条，${open.filter(Boolean).length}/${eyes.length} 个眼点可见，依次命中 [${open}]`
+    assert(n === 0, note)
+    return note
+  })
+}
+if (failures.length) {
+  console.error(`几何复核未通过，共 ${failures.length} 项，详见上方标记。`)
+  process.exitCode = 1
+} else {
+  console.log('几何回归通过。以上为指定构件和位置的模型检查，工程性能仍须另行验证。')
+}

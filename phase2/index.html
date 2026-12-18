@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>镜庭 · 山居别墅 | 好房子第二阶段</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<canvas id="scene" aria-label="镜庭别墅三维场景"></canvas>
+<header>
+<div id="brand"><svg viewBox="0 0 52 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 38V16L26 4l23 12v22L26 26zM3 24l23-12 23 12M26 12v14M4 44l22-11 22 11"/></svg><div>镜庭<small>ATRIUM</small></div></div>
+<nav class="glass" id="modes"><button id="orbit" data-icon="orbit">自由环视</button><button id="walk" data-icon="walk">步行漫游</button><button id="cut" data-icon="layers">分层剖视</button><button id="person" data-icon="person">住户体验</button><button id="lab" data-icon="scenes">场景联动</button></nav>
+<div class="glass tools"><a class="study" href="./analysis.html" target="_blank" rel="noopener" aria-label="打开建筑分析页面">建筑分析<span aria-hidden="true"> ↗</span></a><i></i><button id="day" data-icon="moon" title="切换昼夜">暮色</button><i></i><button id="help" data-icon="help" title="操作指南"></button><button id="full" data-icon="full" title="全屏"></button></div>
+</header>
+<section id="systems" hidden>
+ <div id="pins"></div>
+ <div id="console">
+  <div id="channels"></div>
+  <div id="instrument"></div>
+  <div class="consoleFoot"><span>教学模拟 · 非实测数据</span><button id="restart">重置本场景</button></div>
+ </div>
+</section>
+<section id="floor" class="glass" hidden><div><button id="f1">一层</button><button id="f2">二层</button></div><label>剖切高度 <output id="meters"></output></label><input aria-label="剖切高度" id="height" type="range" min=".3" max="3.35" step=".05" value="1.55"></section>
+<div id="stairs" class="glass" hidden><button id="up">上楼起点</button><button id="down">下楼起点</button></div>
+<div id="suiteNav" class="glass" hidden><button id="suite">卧室</button><button id="dressing">衣帽间</button><button id="bathroom">双台盆</button><button id="shower">淋浴与浴缸</button></div>
+<section id="people" hidden>
+<div id="personStatus" class="glass"><span id="motion"></span><strong id="target"></strong><button id="portrait" aria-pressed="false" title="近看 Jett，可拖动旋转视角">特写</button><button id="pace">步行</button><button id="break">停止</button><button id="recenter">复位</button></div>
+<div id="navPanel" class="glass"><div class="caption">选择目的地 · 自动寻路</div><div id="destinations"></div></div>
+</section>
+<aside class="glass" id="rail"><button data-icon="home" id="home" title="恢复当前视角"></button><i></i><button data-icon="plus" id="plus" title="放大"></button><button data-icon="minus" id="minus" title="缩小"></button><i></i><button id="capture" data-icon="camera" title="保存场景截图"></button></aside>
+<section id="info" class="glass" hidden><button class="close" data-icon="close" title="关闭"></button><small id="category"></small><h2></h2><p></p><button id="action" hidden></button></section>
+<div id="touch" hidden><button data-code="KeyW">↑</button><button data-code="KeyA">←</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button></div>
+<div id="notice" role="status" hidden></div>
+<footer>
+<div id="loc"><div><span id="counter"></span><span id="level"></span></div><h1></h1></div>
+<div id="film" class="glass"><button id="prev" data-icon="left" title="上一个视角"></button><div id="views"></div><button id="next" data-icon="right" title="下一个视角"></button></div>
+<div id="watch"><button id="playTour"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4L20 12L7 20Z"/></svg>自动漫游</button><div id="tips"></div>
+</div></footer>
+<div hidden id="cinema">
+ <div id="curtainFade"></div>
+ <button id="endFilm" aria-label="退出自动漫游">退出漫游　×</button>
+ <div id="cineCopy"><small id="cineSub"></small><strong id="cineName"></strong></div>
+ <div id="timeline"><button id="transport">暂停</button><div id="chapters"></div><span id="timecode"></span></div>
+</div>
+<dialog><button class="close" data-icon="close" title="关闭"></button><small>ATRIUM &nbsp; / &nbsp; 操作指南</small><h2>探索镜庭</h2>
+<p><b>建筑分析</b><a href="./analysis.html" target="_blank" rel="noopener">打开分析页</a>，调整朝向、开窗和围护参数，查看设计初筛结果。</p>
+<p><b>自动漫游</b>点击右下方自动漫游观看七段镜头。空格播放或暂停，左右方向键切换镜头，Esc 退出。</p>
+<p><b>自由环视</b>左键拖动旋转，右键平移，滚轮缩放。</p>
+<p><b>步行漫游</b>拖动转头，WASD 或方向键移动，Shift 加速。点「上楼起点」或「下楼起点」，按住 W 沿楼梯行走。靠近门扇会自动开启。</p>
+<p><b>场景联动</b>选择安全、舒适、绿色或智慧。点击图中标记或使用控制面板操作。场景均为本地模拟。按 H 可隐藏界面，按 Esc 返回庭院。</p>
+<p><b>住户体验</b>点击目的地自动行走，选择客厅沙发或家庭影院后自动入座，也可直接点击沙发。拖动旋转跟随镜头，用 WASD 接管行走。点击步行切换跑步，复位可回到客厅。</p>
+<p><b>分层剖视</b>选择楼层，拖动滑块调节剖切高度。二层保留中庭挑空，可俯瞰楼下。</p>
+<p><b>查看物件</b>单击家具或设备查看信息。选中门扇可手动开合。按 Esc 清除选择或退出当前模式。</p>
+<p><b>切换视角</b>使用底部缩略图或数字键 1–8。按 H 隐藏或恢复界面。</p></dialog>
+<div id="loading"><div>镜 庭<small>ATRIUM RESIDENCE</small></div><p>正在载入建筑与庭院…</p></div>
+<script type="module" src="./main.js"></script></body></html>

@@ -1,0 +1,1226 @@
+{
+  "COMFORT.WINDOW.L": {
+    "label": "厨房外开窗",
+    "category": "Comfort",
+    "position": [
+      -3.8375000953674316,
+      5.935,
+      3.1600000858306885
+    ],
+    "parts": [
+      "Glazing.002",
+      "Stile",
+      "Sill",
+      "Stile.001",
+      "Sill.001",
+      "Window latch"
+    ]
+  },
+  "COMFORT.WINDOW.R": {
+    "label": "厨房外开窗",
+    "category": "Comfort",
+    "position": [
+      -2.2125000953674316,
+      5.935,
+      3.1600000858306885
+    ],
+    "parts": [
+      "Glazing.003",
+      "Stile.002",
+      "Sill.002",
+      "Stile.003",
+      "Sill.003",
+      "Window latch.001"
+    ]
+  },
+  "COMFORT.PATIO.W": {
+    "label": "客厅推拉门",
+    "category": "Comfort",
+    "position": [
+      -0.7256249785423279,
+      -4.886000156402588,
+      0
+    ],
+    "parts": [
+      "Pane.003",
+      "Stile.004",
+      "Sill.004",
+      "Stile.005",
+      "Sill.005",
+      "Door pull"
+    ]
+  },
+  "COMFORT.PATIO.E": {
+    "label": "客厅推拉门",
+    "category": "Comfort",
+    "position": [
+      0.7256249785423279,
+      -4.886000156402588,
+      0
+    ],
+    "parts": [
+      "Pane.004",
+      "Stile.006",
+      "Sill.006",
+      "Stile.007",
+      "Sill.007",
+      "Door pull.001"
+    ]
+  },
+  "COMFORT.PATIO.TRACK": {
+    "label": "推拉门导轨",
+    "category": "Comfort",
+    "position": [
+      0,
+      -4.79,
+      0
+    ],
+    "parts": [
+      "Recessed track",
+      "Head track"
+    ]
+  },
+  "SMART.CURTAIN.L": {
+    "label": "主卧电动帘",
+    "category": "Smart",
+    "position": [
+      6.6,
+      -5.62,
+      7.157
+    ],
+    "parts": [
+      "Linen fold",
+      "Hook",
+      "Linen fold.001",
+      "Hook.001",
+      "Linen fold.002",
+      "Hook.002",
+      "Linen fold.003",
+      "Hook.003",
+      "Linen fold.004",
+      "Hook.004",
+      "Linen fold.005",
+      "Hook.005",
+      "Linen fold.006",
+      "Hook.006",
+      "Linen fold.007",
+      "Hook.007",
+      "Linen fold.008",
+      "Hook.008",
+      "Linen fold.009",
+      "Hook.009",
+      "Linen fold.010",
+      "Hook.010",
+      "Linen fold.011",
+      "Hook.011",
+      "Linen fold.012",
+      "Hook.012",
+      "Linen fold.013",
+      "Hook.013",
+      "Linen fold.014",
+      "Hook.014",
+      "Linen fold.015",
+      "Hook.015"
+    ]
+  },
+  "SMART.CURTAIN.R": {
+    "label": "主卧电动帘",
+    "category": "Smart",
+    "position": [
+      12.28,
+      -5.62,
+      7.157
+    ],
+    "parts": [
+      "Linen fold.016",
+      "Hook.016",
+      "Linen fold.017",
+      "Hook.017",
+      "Linen fold.018",
+      "Hook.018",
+      "Linen fold.019",
+      "Hook.019",
+      "Linen fold.020",
+      "Hook.020",
+      "Linen fold.021",
+      "Hook.021",
+      "Linen fold.022",
+      "Hook.022",
+      "Linen fold.023",
+      "Hook.023",
+      "Linen fold.024",
+      "Hook.024",
+      "Linen fold.025",
+      "Hook.025",
+      "Linen fold.026",
+      "Hook.026",
+      "Linen fold.027",
+      "Hook.027",
+      "Linen fold.028",
+      "Hook.028",
+      "Linen fold.029",
+      "Hook.029",
+      "Linen fold.030",
+      "Hook.030",
+      "Linen fold.031",
+      "Hook.031"
+    ]
+  },
+  "SMART.CURTAIN.MOTOR": {
+    "label": "窗帘驱动器",
+    "category": "Smart",
+    "position": [
+      9.44,
+      -5.63,
+      7.172
+    ],
+    "parts": [
+      "Curtain rail"
+    ]
+  },
+  "SAFE.SMOKE.1": {
+    "label": "光电感烟器",
+    "category": "Safety",
+    "position": [
+      -2.787,
+      4.131,
+      3.4
+    ],
+    "parts": [
+      "Smoke detector",
+      "Column.157",
+      "Column.158",
+      "Column.159"
+    ]
+  },
+  "SAFE.SMOKE.2": {
+    "label": "光电感烟器",
+    "category": "Safety",
+    "position": [
+      2.75,
+      4.482,
+      3.4
+    ],
+    "parts": [
+      "Smoke detector.001",
+      "Column.160",
+      "Column.161",
+      "Column.162"
+    ]
+  },
+  "SAFE.SMOKE.3": {
+    "label": "光电感烟器",
+    "category": "Safety",
+    "position": [
+      8.837,
+      -3.76,
+      3.4
+    ],
+    "parts": [
+      "Smoke detector.002",
+      "Column.163",
+      "Column.164",
+      "Column.165"
+    ]
+  },
+  "SAFE.SMOKE.4": {
+    "label": "光电感烟器",
+    "category": "Safety",
+    "position": [
+      8.265,
+      -1.527,
+      7.2
+    ],
+    "parts": [
+      "Smoke detector.003",
+      "Column.166",
+      "Column.167",
+      "Column.168"
+    ]
+  },
+  "SAFE.SMOKE.5": {
+    "label": "光电感烟器",
+    "category": "Safety",
+    "position": [
+      -10.1,
+      0.57,
+      3.4
+    ],
+    "parts": [
+      "Smoke detector.004",
+      "Column.169",
+      "Column.170",
+      "Column.171"
+    ]
+  },
+  "SAFE.SMOKE.6": {
+    "label": "光电感烟器",
+    "category": "Safety",
+    "position": [
+      2.52,
+      4.555,
+      7.2
+    ],
+    "parts": [
+      "Smoke detector.005",
+      "Column.172",
+      "Column.173",
+      "Column.174"
+    ]
+  },
+  "SMART.PIR.1": {
+    "label": "人体存在传感器",
+    "category": "Smart",
+    "position": [
+      2.02,
+      4.816,
+      3.4
+    ],
+    "parts": [
+      "Column.175",
+      "Lens"
+    ]
+  },
+  "SMART.PIR.2": {
+    "label": "人体存在传感器",
+    "category": "Smart",
+    "position": [
+      9.86,
+      -1.725,
+      3.4
+    ],
+    "parts": [
+      "Column.176",
+      "Lens.001"
+    ]
+  },
+  "SMART.PIR.3": {
+    "label": "人体存在传感器",
+    "category": "Smart",
+    "position": [
+      -7.268,
+      1.21,
+      3.4
+    ],
+    "parts": [
+      "Column.177",
+      "Lens.002"
+    ]
+  },
+  "SMART.PIR.4": {
+    "label": "人体存在传感器",
+    "category": "Smart",
+    "position": [
+      6.782,
+      3.685,
+      7.2
+    ],
+    "parts": [
+      "Column.178",
+      "Lens.003"
+    ]
+  },
+  "SMART.PIR.5": {
+    "label": "人体存在传感器",
+    "category": "Smart",
+    "position": [
+      4.733,
+      3.712,
+      7.2
+    ],
+    "parts": [
+      "Column.179",
+      "Lens.004"
+    ]
+  },
+  "COMFORT.HVAC.1": {
+    "label": "中央空调及新风风口",
+    "category": "Comfort",
+    "position": [
+      -1.463,
+      3.528,
+      3.4
+    ],
+    "parts": [
+      "Diffuser",
+      "Air slot",
+      "Air slot.001",
+      "Air slot.002",
+      "Air slot.003"
+    ]
+  },
+  "COMFORT.HVAC.2": {
+    "label": "中央空调及新风风口",
+    "category": "Comfort",
+    "position": [
+      10.268,
+      -5.258,
+      3.4
+    ],
+    "parts": [
+      "Diffuser.001",
+      "Air slot.004",
+      "Air slot.005",
+      "Air slot.006",
+      "Air slot.007"
+    ]
+  },
+  "COMFORT.HVAC.3": {
+    "label": "中央空调及新风风口",
+    "category": "Comfort",
+    "position": [
+      10.514,
+      -0.51,
+      7.2
+    ],
+    "parts": [
+      "Diffuser.002",
+      "Air slot.008",
+      "Air slot.009",
+      "Air slot.010",
+      "Air slot.011"
+    ]
+  },
+  "COMFORT.HVAC.4": {
+    "label": "中央空调及新风风口",
+    "category": "Comfort",
+    "position": [
+      -10.72,
+      3.04,
+      3.4
+    ],
+    "parts": [
+      "Diffuser.003",
+      "Air slot.012",
+      "Air slot.013",
+      "Air slot.014",
+      "Air slot.015"
+    ]
+  },
+  "COMFORT.HVAC.5": {
+    "label": "中央空调及新风风口",
+    "category": "Comfort",
+    "position": [
+      1.14,
+      4.995,
+      7.2
+    ],
+    "parts": [
+      "Diffuser.004",
+      "Air slot.016",
+      "Air slot.017",
+      "Air slot.018",
+      "Air slot.019"
+    ]
+  },
+  "SMART.PANEL.1": {
+    "label": "场景控制屏",
+    "category": "Smart",
+    "position": [
+      1.503,
+      5.777,
+      1.414
+    ],
+    "parts": [
+      "Glass keypad",
+      "Touch display",
+      "Tile icon",
+      "Tile icon.001",
+      "Tile icon.002",
+      "Tile icon.003",
+      "Tile icon.004",
+      "Tile icon.005",
+      "Tile icon.006",
+      "Tile icon.007",
+      "Pilot"
+    ]
+  },
+  "SMART.PANEL.2": {
+    "label": "场景控制屏",
+    "category": "Smart",
+    "position": [
+      8.161,
+      0.133,
+      1.322
+    ],
+    "parts": [
+      "Glass keypad.001",
+      "Touch display.001",
+      "Tile icon.008",
+      "Tile icon.009",
+      "Tile icon.010",
+      "Tile icon.011",
+      "Tile icon.012",
+      "Tile icon.013",
+      "Tile icon.014",
+      "Tile icon.015",
+      "Pilot.001"
+    ]
+  },
+  "SMART.PANEL.3": {
+    "label": "场景控制屏",
+    "category": "Smart",
+    "position": [
+      9.126,
+      0.135,
+      5.21
+    ],
+    "parts": [
+      "Glass keypad.002",
+      "Touch display.002",
+      "Tile icon.016",
+      "Tile icon.017",
+      "Tile icon.018",
+      "Tile icon.019",
+      "Tile icon.020",
+      "Tile icon.021",
+      "Tile icon.022",
+      "Tile icon.023",
+      "Pilot.002"
+    ]
+  },
+  "SMART.PANEL.4": {
+    "label": "场景控制屏",
+    "category": "Smart",
+    "position": [
+      -8.11,
+      1.846,
+      1.339
+    ],
+    "parts": [
+      "Glass keypad.003",
+      "Touch display.003",
+      "Tile icon.024",
+      "Tile icon.025",
+      "Tile icon.026",
+      "Tile icon.027",
+      "Tile icon.028",
+      "Tile icon.029",
+      "Tile icon.030",
+      "Tile icon.031",
+      "Pilot.003"
+    ]
+  },
+  "SMART.LOCK": {
+    "label": "入户智能锁",
+    "category": "Smart",
+    "position": [
+      2.703,
+      5.835,
+      1.28
+    ],
+    "parts": [
+      "Lock body",
+      "Button",
+      "Button.001",
+      "Button.002",
+      "Button.003",
+      "Button.004",
+      "Button.005",
+      "Button.006",
+      "Button.007",
+      "Button.008",
+      "Button.009",
+      "Button.010",
+      "Button.011",
+      "Lever"
+    ],
+    "parent": "DOOR.05"
+  },
+  "SAFE.EXIT": {
+    "label": "疏散标志及应急双灯",
+    "category": "Safety",
+    "position": [
+      2.85,
+      5.8,
+      2.973
+    ],
+    "parts": [
+      "Exit casing",
+      "Exit plate",
+      "Arrow",
+      "Stem.204",
+      "Button.012",
+      "Button.013",
+      "Stem.205",
+      "Button.014",
+      "Button.015",
+      "Exit icon",
+      "Exit door"
+    ]
+  },
+  "SAFE.EXT.1": {
+    "label": "灭火器",
+    "category": "Safety",
+    "position": [
+      1.361,
+      5.527,
+      0
+    ],
+    "parts": [
+      "Column.180",
+      "Cylinder",
+      "Column.181",
+      "Column.182",
+      "Lever.001",
+      "Button.016",
+      "Stem.206",
+      "Stem.207",
+      "Stem.208"
+    ]
+  },
+  "SAFE.EXT.2": {
+    "label": "灭火器",
+    "category": "Safety",
+    "position": [
+      5.353,
+      5.527,
+      3.8
+    ],
+    "parts": [
+      "Column.183",
+      "Cylinder.001",
+      "Column.184",
+      "Column.185",
+      "Lever.002",
+      "Button.017",
+      "Stem.209",
+      "Stem.210",
+      "Stem.211"
+    ]
+  },
+  "SAFE.EXT.3": {
+    "label": "灭火器",
+    "category": "Safety",
+    "position": [
+      12.552,
+      -0.835,
+      0
+    ],
+    "parts": [
+      "Column.186",
+      "Cylinder.002",
+      "Column.187",
+      "Column.188",
+      "Lever.003",
+      "Button.018",
+      "Stem.212",
+      "Stem.213",
+      "Stem.214"
+    ]
+  },
+  "SAFE.GAS": {
+    "label": "厨房燃气阀",
+    "category": "Safety",
+    "position": [
+      -0.956,
+      5.73,
+      1.287
+    ],
+    "parts": [
+      "Stem.215",
+      "Stem.216",
+      "Button.019",
+      "Shutoff"
+    ]
+  },
+  "SAFE.HANDRAIL": {
+    "label": "楼梯与二楼连廊扶手",
+    "category": "Safety",
+    "position": [
+      4.11,
+      3.12,
+      4.943
+    ],
+    "parts": [
+      "Baluster",
+      "Baluster.001",
+      "Baluster.002",
+      "Baluster.003",
+      "Baluster.004",
+      "Baluster.005",
+      "Baluster.006",
+      "Baluster.007",
+      "Baluster.008",
+      "Baluster.009",
+      "Baluster.010",
+      "Stem",
+      "Stair glass",
+      "Stair glass.001",
+      "Stair glass.002",
+      "Stair glass.003",
+      "Stair glass.004",
+      "Stair glass.005",
+      "Stair glass.006",
+      "Stair glass.007",
+      "Stair glass.008",
+      "Stair glass.009",
+      "Stair glass.010",
+      "Baluster.011",
+      "Baluster.012",
+      "Baluster.013",
+      "Baluster.014",
+      "Baluster.015",
+      "Baluster.016",
+      "Baluster.017",
+      "Baluster.018",
+      "Baluster.019",
+      "Baluster.020",
+      "Baluster.021",
+      "Stem.001",
+      "Stair glass.011",
+      "Stair glass.012",
+      "Stair glass.013",
+      "Stair glass.014",
+      "Stair glass.015",
+      "Stair glass.016",
+      "Stair glass.017",
+      "Stair glass.018",
+      "Stair glass.019",
+      "Stair glass.020",
+      "Stair glass.021",
+      "Stem.217",
+      "Stem.218"
+    ]
+  },
+  "SAFE.BATH.1": {
+    "label": "浴室扶手及折叠凳",
+    "category": "Safety",
+    "position": [
+      -8.766,
+      4.969,
+      0.012
+    ],
+    "parts": [
+      "Stem.219",
+      "Stem.220",
+      "Stem.221",
+      "Stem.222",
+      "Stem.223",
+      "Seat hinge",
+      "Seat hinge.001",
+      "Teak seat",
+      "Teak seat.001",
+      "Teak seat.002",
+      "Teak seat.003",
+      "Teak seat.004"
+    ]
+  },
+  "SAFE.BATH.2": {
+    "label": "浴室扶手及折叠凳",
+    "category": "Safety",
+    "position": [
+      9.769,
+      4.951,
+      3.812
+    ],
+    "parts": [
+      "Stem.224",
+      "Stem.225",
+      "Stem.226",
+      "Stem.227",
+      "Stem.228",
+      "Seat hinge.002",
+      "Seat hinge.003",
+      "Teak seat.005",
+      "Teak seat.006",
+      "Teak seat.007",
+      "Teak seat.008",
+      "Teak seat.009"
+    ]
+  },
+  "GREEN.BATTERY": {
+    "label": "储能电池柜",
+    "category": "Green",
+    "position": [
+      4.873,
+      6.396,
+      -0.649
+    ],
+    "parts": [
+      "Equipment pad",
+      "Battery",
+      "Service strip",
+      "State",
+      "State.001",
+      "State.002",
+      "State.003",
+      "State.004",
+      "Module seam",
+      "Module seam.001",
+      "Module seam.002",
+      "Module seam.003"
+    ]
+  },
+  "GREEN.INVERTER": {
+    "label": "光伏逆变器",
+    "category": "Green",
+    "position": [
+      5.991,
+      6.173,
+      1.638
+    ],
+    "parts": [
+      "Inverter",
+      "OLED",
+      "Yield",
+      "Vent",
+      "Vent.001",
+      "Vent.002",
+      "Vent.003",
+      "Vent.004",
+      "Stem.229",
+      "Stem.230",
+      "Stem.231",
+      "Stem.232",
+      "Stem.233",
+      "Stem.234",
+      "Stem.235",
+      "Stem.236"
+    ]
+  },
+  "GREEN.RAIN": {
+    "label": "屋面雨水回收罐",
+    "category": "Green",
+    "position": [
+      -5.58,
+      6.794,
+      -0.65
+    ],
+    "parts": [
+      "Column.189",
+      "Cistern",
+      "Halo.010",
+      "Halo.011",
+      "Halo.012",
+      "Halo.013",
+      "Column.190",
+      "Stem.237",
+      "Stem.238",
+      "Stem.239",
+      "Stem.240",
+      "Gutter",
+      "Button.020",
+      "Tap"
+    ]
+  },
+  "HOME.FRIDGE": {
+    "label": "双开门冰箱",
+    "category": "Home",
+    "position": [
+      0.335,
+      5.423,
+      0
+    ],
+    "parts": [
+      "Fridge",
+      "Brushed steel",
+      "Brushed steel.001",
+      "Bar.001",
+      "Brushed steel.002",
+      "Brushed steel.003",
+      "Bar.002",
+      "Water dispenser",
+      "Pilot.004",
+      "Drip tray"
+    ]
+  },
+  "HOME.WASHER": {
+    "label": "洗烘一体机",
+    "category": "Home",
+    "position": [
+      12.187,
+      1.024,
+      0
+    ],
+    "parts": [
+      "Laundry",
+      "Walnut shelf",
+      "Column.191",
+      "Column.192",
+      "Column.193",
+      "Laundry controls",
+      "Folded towel",
+      "Folded towel.001",
+      "Folded towel.002"
+    ]
+  },
+  "GREEN.PV": {
+    "label": "屋顶光伏阵列",
+    "category": "Green",
+    "position": [
+      7.929999828338623,
+      3.569999933242798,
+      7.7270002365112305
+    ],
+    "parts": [
+      "Cell",
+      "Cell.001",
+      "Cell.002",
+      "Cell.003",
+      "Cell.004",
+      "Cell.005",
+      "Cell.006",
+      "Cell.007",
+      "Cell.008",
+      "Cell.009",
+      "Cell.010",
+      "Cell.011",
+      "Cell.012",
+      "Cell.013",
+      "Cell.014",
+      "Cell.015",
+      "Cell.016",
+      "Cell.017",
+      "Cell.018",
+      "Cell.019",
+      "Cell.020",
+      "Cell.021",
+      "Cell.022",
+      "Cell.023",
+      "Cell.024",
+      "Cell.025",
+      "Cell.026",
+      "Cell.027",
+      "Cell.028",
+      "Cell.029",
+      "Cell.030",
+      "Cell.031",
+      "Cell.032",
+      "Cell.033",
+      "Cell.034",
+      "Cell.035",
+      "Cell.036",
+      "Cell.037",
+      "Cell.038",
+      "Cell.039",
+      "Cell.040",
+      "Cell.041",
+      "Cell.042",
+      "Cell.043",
+      "Cell.044",
+      "Cell.045",
+      "Cell.046",
+      "Cell.047",
+      "Cell.048",
+      "Cell.049",
+      "Cell.050",
+      "Cell.051",
+      "Cell.052",
+      "Cell.053",
+      "Cell.054",
+      "Cell.055",
+      "Cell.056",
+      "Cell.057",
+      "Cell.058",
+      "Cell.059",
+      "Cell.060",
+      "Cell.061",
+      "Cell.062",
+      "Cell.063",
+      "Cell.064",
+      "Cell.065",
+      "Cell.066",
+      "Cell.067",
+      "Cell.068",
+      "Cell.069",
+      "Cell.070",
+      "Cell.071",
+      "Solar module",
+      "Solar module.001",
+      "Solar module.002",
+      "Solar module.003",
+      "Solar module.004",
+      "Solar module.005",
+      "Solar module.006",
+      "Solar module.007",
+      "Solar module.008",
+      "Solar module.009",
+      "Solar module.010",
+      "Solar module.011"
+    ]
+  },
+  "SMART.PATH": {
+    "label": "楼梯及走廊夜灯",
+    "category": "Smart",
+    "position": [
+      -5.890999794006348,
+      2.361999988555908,
+      0.23800000548362732
+    ],
+    "parts": [
+      "Night beacon",
+      "Night beacon.001",
+      "Night beacon.002",
+      "Night beacon.003",
+      "Step light",
+      "Step light.001",
+      "Step light.002",
+      "Step light.003",
+      "Step light.004",
+      "Step light.005",
+      "Step light.006",
+      "Step light.007",
+      "Step light.008",
+      "Step light.009",
+      "Step light.010",
+      "Step light.011",
+      "Step light.012",
+      "Step light.013",
+      "Step light.014",
+      "Step light.015",
+      "Step light.016",
+      "Step light.017",
+      "Step light.018",
+      "Step light.019",
+      "Step light.020",
+      "Step light.021"
+    ]
+  },
+  "SMART.CINEMA": {
+    "label": "观影屏幕",
+    "category": "Smart",
+    "position": [
+      10.430000305175781,
+      -0.017999999225139618,
+      1.7300000190734863
+    ],
+    "parts": [
+      "Screen"
+    ]
+  },
+  "SMART.CHANDELIER": {
+    "label": "客厅吊灯",
+    "category": "Smart",
+    "position": [
+      1.5299999713897705,
+      -0.6200000047683716,
+      6.03000020980835
+    ],
+    "parts": [
+      "Cord",
+      "Cord.001",
+      "Cord.002",
+      "Cord.003",
+      "Cord.004",
+      "Cord.005",
+      "Cord.006",
+      "Cord.007",
+      "Cord.008",
+      "Cord.009",
+      "Cord.010",
+      "Cord.011",
+      "Cord.012",
+      "Cord.013",
+      "Cord.014",
+      "Cord.015",
+      "Cord.016",
+      "Cord.017",
+      "Halo",
+      "Halo.001",
+      "Halo.002",
+      "Halo.003",
+      "Halo.004",
+      "Halo.005",
+      "Opal",
+      "Opal.001",
+      "Opal.002",
+      "Opal.003",
+      "Opal.004",
+      "Opal.005",
+      "Opal.006",
+      "Opal.007",
+      "Opal.008"
+    ]
+  },
+  "DOOR.01": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      -7.5360002517700195,
+      -0.7099999785423279,
+      0.011999964714050293
+    ],
+    "parts": [
+      "Pull.002",
+      "Veneer.016",
+      "Veneer.017",
+      "Veneer.018",
+      "Veneer.019",
+      "Veneer.020",
+      "Veneer.021",
+      "Veneer.022",
+      "Veneer.023",
+      "Pivot.002"
+    ]
+  },
+  "DOOR.02": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      -7.230000019073486,
+      2.0260000228881836,
+      0.011999964714050293
+    ],
+    "parts": [
+      "Pull.003",
+      "Veneer.024",
+      "Veneer.025",
+      "Veneer.026",
+      "Veneer.027",
+      "Veneer.028",
+      "Veneer.029",
+      "Veneer.030",
+      "Veneer.031",
+      "Pivot.003"
+    ]
+  },
+  "DOOR.03": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      -6.056000232696533,
+      3.559999942779541,
+      3.812000036239624
+    ],
+    "parts": [
+      "Pull.005",
+      "Veneer.040",
+      "Veneer.041",
+      "Veneer.042",
+      "Veneer.043",
+      "Veneer.044",
+      "Veneer.045",
+      "Veneer.046",
+      "Veneer.047",
+      "Pivot.005"
+    ]
+  },
+  "DOOR.04": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      -6.056000232696533,
+      5.150000095367432,
+      3.812000036239624
+    ],
+    "parts": [
+      "Pull.006",
+      "Veneer.048",
+      "Veneer.049",
+      "Veneer.050",
+      "Veneer.051",
+      "Veneer.052",
+      "Veneer.053",
+      "Veneer.054",
+      "Veneer.055",
+      "Jamb.055",
+      "Pivot.006"
+    ]
+  },
+  "DOOR.05": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      1.909999966621399,
+      5.956000328063965,
+      0.011999964714050293
+    ],
+    "parts": [
+      "Veneer",
+      "Veneer.001",
+      "Veneer.002",
+      "Veneer.003",
+      "Veneer.004",
+      "Veneer.005",
+      "Veneer.006",
+      "Veneer.007",
+      "Pivot"
+    ]
+  },
+  "DOOR.06": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      3.7900002002716064,
+      5.956000328063965,
+      0.011999964714050293
+    ],
+    "parts": [
+      "Pull.001",
+      "Veneer.008",
+      "Veneer.009",
+      "Veneer.010",
+      "Veneer.011",
+      "Veneer.012",
+      "Veneer.013",
+      "Veneer.014",
+      "Veneer.015",
+      "Jamb.008",
+      "Pivot.001"
+    ]
+  },
+  "DOOR.07": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      6.056000232696533,
+      5.680000305175781,
+      3.812000036239624
+    ],
+    "parts": [
+      "Pull.007",
+      "Veneer.056",
+      "Veneer.057",
+      "Veneer.058",
+      "Veneer.059",
+      "Veneer.060",
+      "Veneer.061",
+      "Veneer.062",
+      "Veneer.063",
+      "Pivot.007"
+    ]
+  },
+  "DOOR.08": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      7.099999904632568,
+      0.34599998593330383,
+      0.011999964714050293
+    ],
+    "parts": [
+      "Pull.004",
+      "Veneer.032",
+      "Veneer.033",
+      "Veneer.034",
+      "Veneer.035",
+      "Veneer.036",
+      "Veneer.037",
+      "Veneer.038",
+      "Veneer.039",
+      "Pivot.004"
+    ]
+  },
+  "DOOR.09": {
+    "label": "门扇铰链",
+    "category": "Access",
+    "position": [
+      10.902999877929688,
+      0.25999999046325684,
+      3.812000036239624
+    ],
+    "parts": [
+      "Pull.008",
+      "Veneer.064",
+      "Veneer.065",
+      "Veneer.066",
+      "Veneer.067",
+      "Veneer.068",
+      "Veneer.069",
+      "Veneer.070",
+      "Veneer.071",
+      "Pivot.008"
+    ]
+  }
+}

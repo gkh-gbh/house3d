@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>建筑物理初筛 · 镜庭</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./analysis.css">
+</head>
+<body>
+  <header><div class="wrap mast">
+    <a class="brand" href="./index.html" aria-label="返回镜庭">
+      <svg viewBox="0 0 52 48" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 38V16L26 4l23 12v22L26 26zM3 24l23-12 23 12M26 12v14M4 44l22-11 22 11"/></svg>
+      镜庭 <small>ATRIUM</small>
+    </a>
+    <a class="back" href="./index.html">←　返回三维场景</a>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>建筑物理初筛</h1><p>第二阶段　/　读取模型尺寸，比较设计假设。所有结果供课程方案讨论。</p></div>
+      <div class="actions">
+        <button id="reset" disabled>恢复示例</button>
+        <button id="replay" disabled>导入条件</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button class="primary" id="download" disabled>导出计算记录 ↓</button>
+      </div>
+    </div>
+    <p id="status" role="status">正在读取镜庭模型索引…</p>
+    <div id="study" hidden>
+      <section class="solar" aria-labelledby="solar-title">
+        <div class="board">
+          <div class="heading"><h2 id="solar-title"><b>01</b>客厅南立面</h2><span id="alt"></span></div>
+          <div class="reading">
+            <div><span>玻璃直射占比</span><strong id="fraction"></strong></div>
+            <div><span>直射面积</span><strong id="lit"></strong></div>
+            <div><span>当日等效全照</span><strong id="equivalent"></strong></div>
+          </div>
+          <svg id="elevation" viewBox="0 0 720 357" role="img" aria-label="南立面玻璃直射分布"></svg>
+          <div class="legend">
+            <span><i></i>直射</span><span><i class="shade"></i>无直射</span><span id="glass"></span>
+          </div>
+          <div class="times"><label for="hour">真太阳时 <output id="clock" for="hour"></output></label><span id="sky"></span></div>
+          <div class="timeline"><svg id="bars" viewBox="0 0 960 62" preserveAspectRatio="none" role="img" aria-label="每刻钟受直射的玻璃面积比例"></svg>
+            <input type="range" id="hour" min="0" max="24" step="0.25" value="10" aria-label="真太阳时">
+          </div>
+          <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        </div>
+        <div class="parameters">
+          <h3>日照条件</h3>
+          <label class="date">日期<input type="date" id="date" value="2026-12-21" min="1900-01-01" max="2099-12-31" required></label>
+          <div id="location"></div>
+          <hr>
+          <h3>模拟前方建筑</h3>
+          <p>假设有一面宽 32 m 的屏障，与客厅窗平行且居中。高度为零时仅计算自身遮挡。</p>
+          <div id="neighbor"></div>
+          <p id="impact" class="insight"></p>
+          <details>
+            <summary>如何理解日照图</summary>
+            <p>示例取北纬 31.2°，正南朝向，实际选址待定。使用真太阳时，12 时为太阳过当地子午线的时刻，与北京时间不同。太阳方位从正北顺时针计。</p>
+            <p>按<a href="https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF" target="_blank" rel="noopener">NOAA 太阳位置公式</a>估算当天赤纬。用太阳方向与窗外的结构包围盒求交，包含檐口、墙柱、窗框和格栅。未计树木、地形、云量、建筑反射与透射损失。</p>
+            <p>当前立面每片玻璃采样 16 × 36 点。全天按每刻钟中点、每片 5 × 10 点求直射占比，累积分数小时。结果不能代替法定日照时长、室内照度或眩光判定。</p>
+          </details>
+        </div>
+      </section>
+      <h2 class="sub">局部性能估算</h2>
+      <p>三个试算相互独立。调整开口、材料和温差，查看同一处构造在不同条件下的变化。</p>
+      <div class="cards">
+        <section>
+          <h2><b>02</b>南北穿堂风</h2><p>厨房外开窗 → 客厅露台移门</p>
+          <strong id="flow"></strong><span>两侧开口的风压通风量</span>
+          <div id="wind"></div><p class="insight" id="opening"></p>
+          <details><summary>等效开口与边界条件</summary>
+            <p id="apertures"></p>
+            <p>以窗扇开启角 0.94 × 开度（弧度）估算下缘投影开口，南侧按移门开度线性近似。两开口串联，等效面积 A = 1 / √(1/A₁² + 1/A₂²)。任一侧关闭时这一路径的风量为零。</p>
+            <p>假设风从北侧吹入，流量系数 0.60。Q = 0.60 A v √ΔCp。未计内阻、侧缝、热压与机械通风，风速和压差系数差值均为假设。此处未计算 CFD 或空气龄。</p>
+            <a href="https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/airflownetwork-model.html" target="_blank" rel="noopener">EnergyPlus 气流网络原理 ↗</a>
+          </details>
+        </section>
+        <section>
+          <h2><b>03</b>玻璃传热</h2><p>客厅南立面 · 闭窗稳态</p>
+          <strong id="power"></strong><span>室内向室外的传热损失功率</span>
+          <div id="heat"></div><p class="insight" id="base"></p>
+          <details><summary>热损失与参照方案</summary>
+            <p>热损失功率 = U × 玻璃面积 × 室内外温差。参照方案假定 U 值为 2.8 W/(m²·K)。选用值与参照值均须以厂家资料核定。</p>
+            <p>忽略太阳得热、窗框、渗风、蓄热和其他围护构件。这里仅对比玻璃稳态传热，未计算空调能耗、热桥或结露。</p>
+            <a href="https://courses.washington.edu/arch3431/lectures/L7.pdf" target="_blank" rel="noopener">华盛顿大学建筑传热课程 ↗</a>
+          </details>
+        </section>
+        <section>
+          <h2><b>04</b>窗缝漏声</h2><p>客厅南立面 · 500 Hz 单频带</p>
+          <strong id="loss"></strong><span>考虑开缝后的组合隔声量</span>
+          <div id="noise"></div><p class="insight" id="leak"></p>
+          <details><summary>如何合成隔声量</summary>
+            <p>设玻璃隔声量为 R，窗缝面积占比为 f。假设缝隙完全透声，按面积加权透射系数 τ = (1 − f) × 10<sup>−R/10</sup> + f，再以 −10 log₁₀ τ 换算成分贝。</p>
+            <p>忽略边框与侧向传声、缝隙形状、室内混响和其他频带。未测外部噪声，不能用作室内声级、计权隔声量或楼板撞击声结果。</p>
+            <a href="https://docs.insul.co.nz/v9/Calculators/CompositeTLIntro/" target="_blank" rel="noopener">INSUL 组合构件原理 ↗</a>
+          </details>
+        </section>
+      </div>
+      <section class="bath-study bill">
+        <div><h2><b>05</b>空中花园泡池</h2>
+          <p>根据二层池体内轮廓试算水量。拖动水位，比较空池、当前模型与满池。</p>
+          <strong id="mass"></strong><p id="waterSummary"></p></div>
+        <div><div id="waterLevel"></div>
+          <p class="insight" id="waterHint"></p>
+          <details><summary>这些数字能说明什么</summary>
+            <p>按内底半径 1.132 m、内沿半径 1.172 m 的圆台近似，内深取池高扣除 0.14 m 底厚，水密度假设 1,000 kg/m³。</p>
+            <p>只统计水的质量。未计池体、人员、湿土、设备和水的运动。承重、挠度、支座与防水需根据结构图另行验算。</p>
+          </details></div>
+      </section>
+      <details class="bill">
+        <summary>玻璃规格清单 <span id="bill-summary"></span></summary>
+        <p>由 index.json 中的 Pane、Clerestory、Glazing 玻璃构件外包宽高统计，尺寸取整到毫米。含内侧玻璃，未计五金、留缝、损耗和安装。仅供比较重复规格，不能用作下料单或窗墙比。</p>
+        <table><thead><tr><th>宽 × 高（mm）</th><th>块数</th><th>构件编号</th></tr></thead><tbody id="sizes"></tbody></table>
+      </details>
+    </div>
+    <footer>镜庭　/　建筑模型验证　·　未进行现场勘测、结构有限元、全年逐时能耗或工程合规认证。</footer>
+  </main>
+  <script type="module" src="./analysis.js"></script>
+</body>
+</html>
