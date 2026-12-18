@@ -16,7 +16,7 @@
 | --- | --- |
 | ![从入口看共读桌、书柜和南窗](../docs/atrium-review/phase2-reading.jpg) | ![住户体验中的白模与彩蛋开关](../docs/atrium-review/phase2-resident.jpg) |
 
-**住户体验** 默认使用白模。点击 **着色** 显示肤色、五官和日常服饰。演示页使用着色住户，`#human` 可直接进入。点击 **Jett 彩蛋** 可原地切换，当前位置、路线与动作继续保留。复核时可用 `#resident` 直接进入白模模式，`#jett` 直接查看彩蛋。
+**住户体验** 默认使用白模。点击 **着色** 显示肤色、五官和日常服饰。课堂演示从白模手动切到着色住户，复核时也可用 `#human` 直接进入。点击 **Jett 彩蛋** 可原地切换，当前位置、路线与动作继续保留。复核时可用 `#resident` 直接进入白模模式，`#jett` 直接查看彩蛋。
 
 ## 一层餐厅与儿童房
 
@@ -44,7 +44,9 @@
 
 ## 课堂演示
 
-[六人答辩流程与评分项复核](../docs/atrium-review/DEMO.md)。[12 页技术汇报](../docs/atrium-review/Atrium-Demo.pptx)和[六张主讲卡](../docs/atrium-review/Atrium-Speakers.pdf)对应 11 分 30 秒演示。在本地网址后加 `demo.html`，按发言顺序打开六个入口，另有两项备用演示。需要断网展示时，安装依赖后运行 `npm run offline`，把整个 `dist/offline/` 复制到演示机，双击其中的 `demo.html`。再次运行普通构建会刷新 `dist/`，建议最后生成离线版。
+[六人答辩流程与评分项复核](../docs/atrium-review/DEMO.md)。[12 页技术汇报](../docs/atrium-review/Atrium-Demo.pptx)和[六张主讲卡](../docs/atrium-review/Atrium-Speakers.pdf)对应 12 分钟演示，另留 1 分钟机动。第 2、4、5、8、9、11 页各配一段项目源码。演示从庭院开始，现场操作视角、步行、拾取、剖切与住户着色。随后用“场景联动”中的四个标签切换模块，最后回到分层数据图和庭院。全程使用同一个模型页面。
+
+离线答辩包完整解压后双击根目录 `index.html`。自行打包时，安装依赖后运行 `npm run offline`，把整个 `dist/offline/` 复制到演示机，双击其中的 `index.html`。再次运行普通构建会刷新 `dist/`，建议最后生成离线版。
 
 ## 本地运行
 
@@ -98,7 +100,7 @@ npm run dev
 | `npm run thumbs` | 用当前场景重绘 25 张缩略图并重新构建 |
 | `npm test` | 重跑几何检查并构建，检查机位、远山接缝、楼梯、热厨、房间通行、隐私遮挡、移动端布局及试算记录导入导出 |
 | `npm run test:course` | 在构建后独立打开各模块，验证实际点选、状态和 1080p 主相机帧率。测试时关闭其他图形程序 |
-| `npm run test:offline` | 在生成离线版后，断网检查六段演示、两个备用入口、返回目录及夏至棚影 |
+| `npm run test:offline` | 在生成离线版后，断网从庭院连续操作六段，检查页面只加载一次、无新标签或外部请求，另测建筑分析页夏至棚影 |
 | `npm run test:tour` | 在构建后检查住户动作、四类设备、生活模式、自动漫游和上下床 |
 
 浏览器联动指标为课程演示数据。建筑分析页依赖可调假设，工程验证所缺的数据和使用限制见[复核记录](../docs/atrium-review/README.md)。

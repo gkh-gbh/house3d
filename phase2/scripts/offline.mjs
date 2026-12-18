@@ -35,5 +35,4 @@ for(const page of ['index','analysis']){
   .replace(/<link rel="modulepreload".*?>/g,'')
   .replace(/<link rel="stylesheet".*?>/,'<link rel="stylesheet" href="./'+page+'.css">'))
 }
-await copyFile('public/demo.html',out+'/demo.html')
-console.log('Offline demo:',out+'/demo.html')
+console.log('Offline model:',out+'/index.html')
