@@ -1,8 +1,6 @@
 // Measure the skinned outsole rather than the toe joint, which sits inside the shoe.
 export function contact(){
- const {actor}=window.tour,{man,legs}=actor
- let shoes
- man.traverse(o=>{if(o.material?.name.includes('TattooMI'))shoes=o})
+ const {actor}=window.tour,{man,legs,body:shoes}=actor
  const geom=shoes.geometry,p=man.position.clone(),sole=[Infinity,Infinity]
  for(const i of new Set(geom.index.array)){
   p.fromBufferAttribute(geom.attributes.position,i)

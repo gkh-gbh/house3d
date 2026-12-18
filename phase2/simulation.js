@@ -13,7 +13,7 @@ export function grid(s,dt){
  return {solar,battery,utility:s.load+battery-solar}
 }
 export function air(s,dt){
- const sun=pv(s.hour,0)/6
+ const sun=pv(s.hour,0)/6*(s.solarGain??1)
  const fresh=s.fan?2.8:0,exchange=.24+s.window*3.7+fresh
  const pm=(.24*46+3.7*s.window*14+fresh*4)/exchange
  const target=23+sun*7.6+s.crowd*.25-s.window*1.9-fresh*.74

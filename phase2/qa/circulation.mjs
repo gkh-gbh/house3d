@@ -15,7 +15,7 @@ assert.equal(meta.parts,parts.length)
 const blockers = [[],[]]
 const privateDoors = new Set(['DOOR.01','DOOR.10','DOOR.11'])
 const closed = []
-const slides = new Set(['DOOR.09','DOOR.11','SUITE.SLIDE','COMFORT.PATIO.E','COMFORT.PATIO.W'])
+const slides = new Set(['DOOR.09','DOOR.11','DOOR.13','SUITE.SLIDE','COMFORT.PATIO.E','COMFORT.PATIO.W'])
 
 // Project every rigid part, including jambs, handles, chair backs, side tables,
 // speakers, plant leaves, guard rails and items the avatar collider might skip.
@@ -182,6 +182,12 @@ check(1,'套房过厅→主卧',hall,suite,[6.16,-3,9.16,1.52])
 check(1,'主卧→主卫',suite,[11.14,-2.7],[8.5,-3.3,12.3,1.24])
 check(1,'主卧→南阳台',suite,[9.44,6.78],[8.03,.5,10.17,7.25],900)
 check(1,'上层梯口→花园',landing,[-7.56,-.38],[-8.28,-5.72,5.67,-.14],900)
-check(1,'花园→露台',[-7.56,-.38],[-7.28,5.96],[-8.15,-1,-6.22,6.74])
+if (baseline) check(1,'花园→露台',[-7.56,-.38],[-7.28,5.96],[-8.15,-1,-6.22,6.74])
+else {
+  const reading=[-7.52,4.15]
+  check(1,'空中花园→家庭书房',[-7.55,-.448],reading,[-8.45,-1,-6.22,4.83],900)
+  check(1,'共读桌东侧→南窗座位',reading,[-10.66,6.98],[-11.4,4,-6.28,7.55],800)
+  check(1,'共读桌东侧→西墙书柜',reading,[-12.18,4.24],[-12.8,1.57,-6.22,5.1],800)
+}
 console.log('共 '+count+' 条路线，'+failures.length+' 条低于项目回归目标。结果限于指定起终点和通行区域，不作规范结论。')
 if(!baseline)assert.deepEqual(failures,[])

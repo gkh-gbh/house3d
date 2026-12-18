@@ -13,6 +13,10 @@
 #instrument .cap{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--accent);margin:18px 0 8px}
 #instrument .cap:before,#pins i{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
 .choices{border-radius:11px;background:#ffffff0f;padding:4px;margin:12px 0}
+#instrument .choices+.choices{margin-top:-6px}
+#instrument #glassStatus{margin:6px 0}
+#instrument .choices button:disabled{opacity:.6;cursor:default}
+#instrument #shadeStatus{margin-top:6px}
 #instrument .measure{margin:16px 0 6px;color:#d9e8e9;font-size:13px}
 #instrument output{color:var(--accent);letter-spacing:.02em;font-size:14px}
 #instrument input[type=range]{margin:0;width:100%;accent-color:var(--accent)}

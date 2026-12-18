@@ -39,7 +39,7 @@ body.cinematic #privacyPanel{display:none}
 .windowRow + .windowRow{margin-top:5px}
 .windowRow[data-zone="-1"],.windowRow[data-zone="6"]{border-bottom:1px solid #fff2;padding-bottom:10px;margin-bottom:10px}
 .windowRow[data-zone="-1"] span{color:var(--gold);letter-spacing:.12em}
-.windowRow>div{width:70%;display:flex;padding:2px;background:#ffffff10;border-radius:20px}
+.windowRow>div{width:calc(100% - 80px);display:flex;padding:2px;background:#ffffff10;border-radius:20px}
 .windowRow button{flex:1;height:29px;padding:0;font-size:12px;border-radius:18px;color:#e0e5e4}
 .windowRow button[aria-pressed=true]{background:#4b6264;color:#fff}
 .windowRow[data-zone="-1"] button[aria-pressed=true],.windowRow button[aria-pressed=true]:not([data-mode="0"]){

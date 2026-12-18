@@ -42,6 +42,14 @@ try{
  await advance(-1,.76,'turn')
  const settled=await advance(-1,1,'asleep')
  assert(settled.status.includes('已躺下'))
+ assert.ok(await page.evaluate(()=>{
+  const {actor}=tour,figure=actor.body
+  const rest=()=>actor.state.rest===1&&actor.state.status==='已躺下'
+  actor.setJett(true)
+  const on=rest()&&actor.body.visible&&!figure.visible
+  actor.setJett(false)
+  return on&&rest()&&actor.body===figure&&figure.visible&&figure.name==='Resident'
+ }),'smart routines must preserve the sleeping posture when changing models')
  const [x,y,z]=settled.head.split(',').map(Number)
  assert(x>11.77&&x<12.28&&y>4.76&&y<4.89&&z>1.72&&z<2.62,'head must rest on the near pillow')
  assert(settled.legs.every(([,foot])=>Math.abs(+foot.split(',')[1]-4.70)<.03),'heel height')

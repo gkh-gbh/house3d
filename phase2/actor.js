@@ -3,6 +3,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {plan,places,walkingHeight} from './routes.js'
 import {bed,sitEnd,clearPillow} from './bed.js'
 import {motion,materials} from './jett.js'
+import {resident} from './resident.js'
+import './resident.css'
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const clamp=T.MathUtils.clamp
 export async function actorSystem(scene,blockers,notify,items,openingAhead){
@@ -12,7 +14,22 @@ export async function actorSystem(scene,blockers,notify,items,openingAhead){
  man.visible=false;scene.add(man)
  clearPillow(items)
  materials(man)
- const {animate,legs,hips,head,reset}=motion(glb,items)
+ const {animate,legs,hips,head,reset,shoes}=motion(glb,items)
+ const costume=[]
+ man.traverse(o=>{if(o.isMesh)costume.push(o)})
+ const original=costume.find(o=>o.material.name.includes('TattooMI'))
+ const figure=resident(original.skeleton)
+ man.add(figure)
+ const toggle=document.querySelector('#jettToggle')
+ function setJett(on){
+  for(const mesh of costume)mesh.visible=on
+  figure.visible=!on
+  shoes(on?original:figure)
+  toggle.setAttribute('aria-checked',String(on))
+  toggle.title=on?'关闭彩蛋，恢复白模住户':'开启彩蛋，使用 Jett'
+ }
+ toggle.onclick=()=>setJett(figure.visible)
+ setJett(false)
  const c=document.createElement('canvas');c.width=c.height=64
  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(32,32,1,32,32,32)
  grad.addColorStop(0,'#000b');grad.addColorStop(1,'#0000');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64)
@@ -100,5 +117,6 @@ export async function actorSystem(scene,blockers,notify,items,openingAhead){
   }
   return state
  }
- return {man,state,nav,tick,go,set,stop,legs,hips,head,reset}
+ return {man,state,nav,tick,go,set,stop,legs,hips,head,reset,setJett,
+  get body(){return figure.visible?figure:original}}
 }

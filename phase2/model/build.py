@@ -265,9 +265,7 @@ frame(0,4.55,3.4,11.8,2.9)
 frame(-9.74,-1.27,3.4,7.68,15.66)
 guard(9.62,-8.85,3.8,7.31)
 for x in (6.05,13.23):guard(x,-7.445,3.8,2.74,True)
-guard(-9.72,-8.93,3.8,7.44)
-guard(-13.46,-1.23,3.8,15.35,True)
-guard(-6.04,-6.95,3.8,3.93,True)
+guard(-13.46,2.595,3.8,7.57,True)
 guard(-9.76,6.38,3.8,7.36)
 guard(-.95,3.143,3.8,9.97)
 group('B1 Upper walls')
@@ -555,7 +553,7 @@ for i in range(7):
 B('Plinth light',8.861,2.573,.058,.063,4.29,.016,'light')
 B('Vanity desk',8.524,5.441,.809,1.81,.647,.105,'teak')
 legs(8.524,5.441,1.615,.502,.757)
-C(8.484,4.795,.24,.259,.48,'linen','Ottoman')
+C(8.484,5.145,.24,.259,.48,'linen','Ottoman')
 B('Full mirror',7.626,3.525,1.565,.084,1.556,2.774,'gold')
 B('Silver',7.675,3.525,1.565,.015,1.501,2.713,'Mirror silver')
 B('Runner',6.734,2.423,.012,.852,3.907,.024,'linen')
@@ -586,9 +584,10 @@ B('Trim',11.161,4.113,1.293,.036,.038,2.454,'gold')
 C(10.354,5.707,1.299,.021,2.452,'gold')
 rod((10.354,5.707,2.511),(10.354,5.153,2.511),.023,'gold')
 C(10.354,5.153,2.471,.209,.051,'gold')
-lathe('Bath',12.043,4.643,.026,[(.372,.751,0),(.553,1.013,.535),(.548,1.009,.601),(.48,.94,.615),(.319,.718,.127)],'white',64)
-C(12.691,4.236,.462,.033,.872,'gold')
-rod((12.691,4.236,.891),(12.21,4.236,.891),.026,'gold')
+# Keep the north edge, shift the spout over the shorter tub.
+lathe('Bath',12.043,4.806,.026,[(.372,.63,0),(.553,.85,.535),(.548,.846,.601),(.48,.78,.615),(.319,.596,.127)],'white',64)
+C(12.691,4.515,.462,.033,.872,'gold')
+rod((12.691,4.515,.891),(12.21,4.515,.891),.026,'gold')
 B('Bath mat',10.838,1.62,.043,.745,1.67,.034,'linen')
 B('Drain',10.499,5.514,.078,.87,.063,.007,'stainless')
 B('Niche',9.799,3.184,1.037,.198,1.036,.069,'teak')
@@ -625,18 +624,23 @@ def planter(x,y,z,w,d):
   k=R(.198,.434)
   ball(x+R(-.459,.459)*w,y+R(-.411,.411)*d,z+.627+sin(i*1.437)*.071,k,k*.959,k*1.38,random.choice(['fern','sage','pine','leaf']),'Shrub',2)
 group('B5 Sky lounge')
-planter(-9.746,-8.258,3.8,7.195,.979)
-planter(-12.8,-.837,3.8,.93,14.169)
-planter(-9.67,5.71,3.8,5.177,.91)
-for y in (-5.3,-.937):
- for x in (-11.972,-7.117):B('Pergola',x,y,5.169,.172,.172,2.738,'nut')
- B('Beam',-9.55,y,6.641,5.73,.186,.228,'dark')
-for j in range(27):B('Shade',-12.287+j*.21,-3.118,6.862,.101,5.068,.242,'teak')
-group('B6 Terrace seats')
-for i in (-1,1):sofa(-9.509,-3.028+1.57*i,0 if i==1 else pi)
-terrace_base=.421
-table(-9.51,-3,terrace_base,.62);vase(-9.51,-3,terrace_base+.064)
-plant(-11.71,3.477,0,2.64)
+# The north garden keeps two low planting beds meeting end-to-end.
+# Its own random stream leaves the original courtyard planting unchanged.
+def roof_garden():
+ rng=random.Random(175)
+ for x0,x1,y0,y1 in [(-12.61,-11.99,-.83,4.85),(-12.61,-7.22,4.85,5.47)]:
+  x,y=(x0+x1)/2,(y0+y1)/2
+  B('Garden bed',x,y,3.932,x1-x0,y1-y0,.264,'stone',.017)
+  B('Soil',x,y,4.067,x1-x0-.086,y1-y0-.086,.018,'earth',.005)
+  for i in range(17):
+   f=(i+.5)/17
+   a,b=(x+rng.uniform(-.06,.06),y0+f*(y1-y0)) if x1-x0<1 else (x0+f*(x1-x0),y+rng.uniform(-.06,.06))
+   ball(a,b,4.16,.218,.21,rng.uniform(.21,.36),rng.choice(['fern','leaf','sage','pine']),'Garden foliage',2)
+roof_garden()
+for _ in range(100):
+ R(.198,.434);R(-.459,.459);R(-.411,.411);random.choice(['fern','sage','pine','leaf'])
+group('B6 Garden plants')
+plant(-11.456,3.745,0,2.32)
 for x in (7.466,11.612):plant(x,-8.079,0,1.43)
 shift(dz=3.8)
 group('F Pool')
@@ -725,7 +729,7 @@ for x in (-14.91,14.91):
  for y in (-13,-6,1,5.25):
   o=light(x,y,.202,112,1.2);o.rotation_euler.x=pi
 
-b.data.objects['Shrub.136'].rotation_euler.y+=.36
+b.data.objects['Shrub.036'].rotation_euler.y+=.36
 devices={}
 def device(key,caption,point,kind):
  global pivot
@@ -1009,6 +1013,8 @@ for idx,door in enumerate(sorted(leaves,key=lambda a:(child_door_id(a),*world[a]
   assert (near.location-(world[door]+world[other])*.5).length<.1
   link(near)
  link(door)
+library_script=root/'library.py'
+exec(compile(library_script.read_text('utf8'),str(library_script),'exec'),globals())
 b.context.view_layer.update()
 for k,info in devices.items():
  assert info['parts'],k
@@ -1039,6 +1045,7 @@ master=camera('Suite',(7.766,-5.483,5.376),(11.18,-2.29,4.96),20)
 childCam=camera('Children',(-11.92,-7.2,1.63),(-9.25,-2.95,1.11),21)
 plan=camera('Ground',(0,-4.62,34),(0,-1,0),45,29)
 upper=camera('PianoNobile',(0,-5.16,34),(0,-1.36,0),45,29)
+reading=camera('Family study',(-7.02,-2.35,5.43),(-10.81,-5.38,5.02),19)
 
 kitchen=camera('Kitchen',(-4.38,3.91,1.64),(-.82,5.26,1.565),20)
 energy=camera('Energy',(5.236,10.323,1.652),(5.015,6.176,.88),23)

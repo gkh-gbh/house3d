@@ -3,14 +3,14 @@ import './privacy.css'
 
 // Only building windows get a film. Keep stairs, guards, shower screens and
 // interior partitions clear even when all window zones are switched together.
-const rooms = ['客餐厅','儿童房','客房','客卫','中厨','健身房','家庭影院','二层连廊','主人套房','主卫']
+const rooms = ['客餐厅','儿童房','客房','客卫','中厨','健身房','家庭影院','二层连廊','主卧外窗','主卫','主卧中庭窗','家庭书房']
 const states = ['透明','遮蔽','单向']
 const modes = new Float32Array(rooms.length)
 const windows = new WeakMap()
 const localEye = new T.Vector3()
 
 function windowOf(part) {
-  if (!/^(Glazing|Pane|Clerestory)(\.|$)/.test(part.name)) return
+  if (!/^(Glazing|Pane|Clerestory|Library glazing)(\.|$)/.test(part.name)) return
   const {lo,hi,col} = part
   const center = lo.clone().lerp(hi,.5)
   const {x,z} = center
@@ -28,13 +28,18 @@ function windowOf(part) {
     }
   } else if (col === 'B1 Upper walls') {
     if (lateral) {
-      // The west-facing windows of the suite also look into the atrium.
-      normal.x = x>10?1:-1
-      room = x<0?'客餐厅':x>10&&z<0?'主卫':'主人套房'
+      // Across the void the two rooms face in opposite directions.
+      const study = x<0 && z>1.29
+      normal.x = x>10 || study ? 1 : -1
+      room = x<0 ? (study?'家庭书房':'客餐厅') : x<10 ? '主卧中庭窗' : z<0?'主卫':'主卧外窗'
     } else {
       normal.z = Math.sign(z)
-      room = z>0?'主人套房':x<6?'二层连廊':x<9.7?'主人套房':'主卫'
+      room = z>0?'主卧外窗':x<6?'二层连廊':x<9.7?'主卧外窗':'主卫'
     }
+  } else if (col === 'B9 Library') {
+    room = '家庭书房'
+    if (lateral) normal.x = x < -9.6 ? -1 : 1
+    else normal.z = z < 5 ? -1 : 1
   } else return
   return {center,normal,zone:rooms.indexOf(room)}
 }
@@ -114,9 +119,26 @@ function filmMaterial({cut,dusk,noise,horizon}) {
   })
 }
 
+// A batch may contain windows in different states. Use the same triangle
+// tags in the sun's depth pass, suppressing clear and one-way panes. The
+// viewing direction must never change which panes block direct sunlight.
+function filmDepth() {
+  const material = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  material.onBeforeCompile = shader => {
+    shader.uniforms.mode = {value:modes}
+    shader.vertexShader = `attribute vec3 pane;
+      uniform float mode[${rooms.length}];
+    ` + shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      if (mode[int(pane.z)] != 1.) gl_Position = vec4(2.,2.,2.,1.);
+    `)
+  }
+  return material
+}
+
 // One lightweight child per existing batch, bound to the actual triangle
 // ranges. Its parent handles the pivot, slide travel and floor visibility.
-function bindFilm(mesh,material) {
+function bindFilm(mesh,material,depth) {
   const source = mesh.geometry
   const tags = new T.BufferAttribute(new Float32Array(source.attributes.position.count*3),3)
   const uv = new T.BufferAttribute(new Float32Array(source.attributes.position.count*2),2)
@@ -145,8 +167,26 @@ function bindFilm(mesh,material) {
   geometry.setIndex(indices)
   const film = new T.Mesh(geometry,material)
   film.name = 'Privacy film'
+  film.customDepthMaterial = depth
   mesh.add(film)
-  return () => { film.visible = Array.from(zones).some(z=>modes[z]!==0) }
+  const list = Array.from(zones)
+  const previous = new T.Matrix4()
+  return (changed,section) => {
+    if (changed) film.visible = list.some(z=>modes[z]!==0)
+    const cast = !section && list.some(z=>modes[z]===1)
+    let dirty = cast!==film.castShadow
+    film.castShadow = cast
+    if (cast) {
+      // Track the parent transform throughout the stroke, including the
+      // last step. Stationary panes keep using the cached shadow map.
+      mesh.updateWorldMatrix(true,false)
+      if (!previous.equals(mesh.matrixWorld)) {
+        previous.copy(mesh.matrixWorld)
+        dirty = true
+      }
+    }
+    return dirty
+  }
 }
 
 
@@ -159,8 +199,10 @@ function zoneRow(label,zone) {
 
 export function installPrivacy(batches,uniforms,redraw) {
   const material = filmMaterial(uniforms)
+  material.shadowSide = T.DoubleSide
+  const depth = filmDepth()
   const films = batches.filter(mesh=>mesh.userData.type==='glass')
-    .map(mesh=>bindFilm(mesh,material)).filter(Boolean)
+    .map(mesh=>bindFilm(mesh,material,depth)).filter(Boolean)
 
   const trigger = document.createElement('button')
   trigger.id = 'privacy'
@@ -185,7 +227,7 @@ export function installPrivacy(batches,uniforms,redraw) {
       <button type="button" aria-label="关闭隐私设置"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
     </div>
-    <p>单向模式模拟室内可见、室外遮挡的效果。入夜建议遮蔽，并关好门窗。</p>
+    <p>遮蔽阻挡视线和直射光。单向保留采光和室内视野。打开的门窗仍可透光。</p>
     <label>暮色自动全屋遮蔽<input type="checkbox" role="switch"></label>
     ${zoneRow('全屋',-1)}
     ${rooms.map(zoneRow).join('')}`
@@ -217,37 +259,63 @@ export function installPrivacy(batches,uniforms,redraw) {
   const status = panel.querySelector('output')
   const controls = panel.querySelectorAll('[data-mode]')
   const preferences = new Float32Array(rooms.length)
-  let override
-  function sync(force=false) {
+  // Block the direct sightline from the study across the atrium on entry.
+  preferences[rooms.indexOf('主卧中庭窗')] = 1
+  let override,scene='',dirty=true
+  const linked = {
+    '离家':rooms,
+    '睡眠':['主卧外窗','主卧中庭窗','主卫','儿童房','客房','客卫'],
+    '观影':['家庭影院']
+  }
+  const locked = zone => override || !!linked[scene]?.includes(rooms[zone])
+  function sync() {
     const night = auto.checked && uniforms.dusk.value>=.5
-    if (!force && night===override) return
+    const changed = dirty || night!==override
     override = night
-    if (night) modes.fill(1)
-    else modes.set(preferences)
-    for (const apply of films) apply()
+    dirty = false
+    if (changed) {
+      for (let i=0;i<rooms.length;i++) modes[i] = locked(i)?1:preferences[i]
+      reflect()
+    }
+    let refresh = changed
+    for (const apply of films) if (apply(changed,uniforms.cut.value<10)) refresh = true
+    return refresh
+  }
+  function reflect() {
     const protectedCount = modes.filter(n=>n!==0).length
     trigger.classList.toggle('protected',protectedCount>0)
-    status.textContent = night?'暮色自动遮蔽':protectedCount===0?'全屋透明':
+    status.textContent = override?'暮色自动遮蔽':linked[scene]?scene+'临时遮蔽':protectedCount===0?'全屋透明':
       modes.every(n=>n===modes[0])?'全屋'+states[modes[0]]:`已开启 ${protectedCount} / ${rooms.length} 区`
     for (const button of controls) {
       const zone = +button.closest('[data-zone]').dataset.zone
       const mode = +button.dataset.mode
       const on = zone<0 ? modes.every(n=>n===mode) : modes[zone]===mode
       button.setAttribute('aria-pressed',String(on))
-      button.disabled = night
+      button.disabled = locked(zone) || (zone<0 && !!linked[scene])
     }
   }
-  auto.onchange = () => { sync(true); redraw() }
+  function choose(zone,mode) {
+    if (locked(zone)) return
+    if (zone===-1) preferences.fill(mode)
+    else preferences[zone] = mode
+    dirty = true
+    redraw()
+  }
+  auto.onchange = redraw
   for (const button of controls) {
-    button.onclick = () => {
-      const zone = +button.closest('[data-zone]').dataset.zone
-      const mode = +button.dataset.mode
-      if (zone<0) preferences.fill(mode)
-      else preferences[zone] = mode
-      sync(true)
-      redraw()
+    button.onclick = () => choose(+button.closest('[data-zone]').dataset.zone,+button.dataset.mode)
+  }
+  return {
+    sync,
+    mode:room=>modes[rooms.indexOf(room)],
+    locked:room=>locked(rooms.indexOf(room)),
+    choose:(room,mode)=>{
+      const zone = rooms.indexOf(room)
+      if (zone>=0) choose(zone,mode)
+    },
+    // Keep explicit user preferences independent of temporary smart scenes.
+    link(name) {
+      if (scene!==name) { scene=name; dirty=true }
     }
   }
-  sync()
-  return sync
 }

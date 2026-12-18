@@ -175,7 +175,9 @@ export function landscape(scene,items,dusk,time){
    const u=w>d?z-lo.z:Math.abs(x)-Math.min(Math.abs(lo.x),Math.abs(hi.x))
    const type=sin((w>d?x:z)*1.56)+sin(u*4.1)
    const h=(d>20 ? .81 : .53)*R(.43,1.13)*(u>.34?1.1:.73)
-   border(x,hi.y,z,h,type<.46?0:type<1.5?1:2,.054+.096*Math.pow(cos((w>d?x:z)*1.14),12))
+   // Keep even the longest blades and their wind sway outside the side windows.
+   const origin=d>20?Math.sign(x)*Math.max(Math.abs(x),13+1.1*h):x
+   border(origin,hi.y,z,h,type<.46?0:type<1.5?1:2,.054+.096*Math.pow(cos((w>d?x:z)*1.14),12))
   }
  }
  for(let i=0;i<360;i++){

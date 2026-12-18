@@ -85,7 +85,7 @@ const frames=[-1,1].map(d=>({
 const solid=parts.filter(p=>/^(Jamb|Wall|Mullion|Pane|Glazing|Kitchen frame|Kitchen glass|Kitchen track|Kitchen lintel|Glass keypad)(\.|$)/.test(p.name))
 const separation=(a,b)=>Math.hypot(...['x','y','z'].map(k=>Math.max(0,a.min[k]-b.max[k],b.min[k]-a.max[k])))
 const patio=['COMFORT.PATIO.W','COMFORT.PATIO.E']
-for(const id of ['DOOR.09','DOOR.11','SUITE.SLIDE',...patio]){
+for(const id of ['DOOR.09','DOOR.11','DOOR.13','SUITE.SLIDE',...patio]){
  const moving=byId(id)
  assert.ok(moving.length,id+' missing')
  // D11 moves in a straight line. Include every part near the swept leaf,
@@ -93,7 +93,7 @@ for(const id of ['DOOR.09','DOOR.11','SUITE.SLIDE',...patio]){
  const sweep=new T.Box3()
  for(const p of moving)sweep.union(at(p,0)).union(at(p,1))
  sweep.expandByScalar(.1)
- const fixed=id==='DOOR.11'?parts.filter(q=>q.id!==id&&sweep.intersectsBox(q.box))
+ const fixed=(id==='DOOR.11'||id==='DOOR.13')?parts.filter(q=>q.id!==id&&sweep.intersectsBox(q.box))
   :solid.filter(q=>q.id!==id&&!patio.includes(q.id)).concat(frames)
  const counters=fixed.filter(q=>/^Counter(\.|$)/.test(q.name))
  let gap=Infinity

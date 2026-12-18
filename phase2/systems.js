@@ -1,6 +1,7 @@
 import {bed} from './bed.js'
 import * as T from 'three'
-import {scene,camera,lighting,daylight,roomLight,setLayer,doors} from './scene.js'
+import {scene,camera,lighting,daylight,roomLight,setLayer,doors,privacy,items,actuators} from './scene.js'
+import {slideOffset} from './motion.js'
 import {effects} from './effects.js'
 import {air,pv,grid} from './simulation.js'
 const $=s=>document.querySelector(s)
@@ -28,6 +29,27 @@ const locations=[
  ['主卧','二层',8.767,.954,3.8,-.45,'suite'],
  ['影院','一层',8.18,2.00,0,.99,'hall']
 ]
+const comfortRooms=['中厨','客餐厅']
+// Teaching proxy for the solar term only. Take the projected clear fraction
+// of the two glazed facades, including any gaps left by the moving leaves.
+// This is not an illuminance reading or a calibrated heat gain coefficient.
+function comfortGlazing(){
+ const panes=items.filter(p=>p.mat==='glass'&&p.col==='A1 Envelope' &&
+  (/^(Pane|Clerestory)(\.|$)/.test(p.name)||p.id.startsWith('COMFORT.WINDOW.')))
+ const area=panes.reduce((sum,p)=>sum+(p.hi.x-p.lo.x)*(p.hi.y-p.lo.y),0)
+ return ()=>{
+  let shaded=0
+  for(const {id,lo,hi} of panes){
+   const inlet=id.startsWith('COMFORT.WINDOW.')
+   if(privacy.mode(comfortRooms[inlet?0:1])!==1)continue
+   let width=hi.x-lo.x
+   if(inlet)width*=Math.cos(actuators.get(id).rotation.x)
+   if(id.startsWith('COMFORT.PATIO.'))width=Math.max(0,width-Math.abs(slideOffset(id,doors.get(id).userData.open)[0]))
+   shaded+=width*(hi.y-lo.y)
+  }
+  return Math.max(0,1-shaded/area)
+ }
+}
 const routines=[
  ['回家',2,88,0,1,0,'lights','客厅沙发'],
  ['离家',8,8,1,0,0,'entry','入户门厅'],
@@ -50,22 +72,25 @@ function ui(k,s){
  '<ol>'+['住户发出求助','值班端确认接收','现场处理完毕'].map((l,i)=>'<li id="step'+i+'">'+l+'<time></time></li>').join('')+'</ol>'+
  action('call','发出求助',true)+action('map','查看楼层定位')+'<small style="margin-top:12px">本地演示，不会向外部发送消息。</small>'
  if(k==='comfort')return header('采光与通风','调整时间和窗扇开度，观察日影、气流与室内环境指标。')+
- choices('room',['厨房外窗','客厅露台'])+timeSlider(s)+range('opening','窗扇开度',0,100,5,s.window*100)+toggle('fan','机械新风')+
+ choices('room',['厨房外窗','客厅露台'])+choices('glass',['透明','遮蔽','单向'])+
+ '<div class="cap" id="glassStatus"></div>'+timeSlider(s)+range('opening','窗扇开度',0,100,5,s.window*100)+toggle('fan','机械新风')+
  metrics(['temp','温度','°C'],['rh','相对湿度','%'],['pm','PM2.5','μg/m³'])+status('wind','ach')+
- '<small>演示时中厨移门开启，油烟机关闭。青色为自然通风，蓝色为机械送风。按 3 人估算，未进行流体仿真。</small>'
+ '<small>窗户设置与全屋隐私面板同步。按两处玻璃正投影估算透光比例，用于温度演示。中厨移门开启，油烟机关闭。青色为自然通风，蓝色为机械送风。</small>'
  if(k==='green')return header('光伏与储能','12 块光伏板 · 装机 6 kW · 储能 10 kWh')+
  choices('sky',['晴天','多云','阴天'])+timeSlider(s)+
  '<svg class="curve" viewBox="0 0 280 60"><path id="area" fill="#cffa7526"/><path id="trace" stroke="#b9ee8a" stroke-width="2" fill="none"/><circle id="sunPoint" r="4.5" fill="white"/></svg><div class="hours"><span>06:00</span><span>发电功率</span><span>20:00</span></div>'+
  range('load','家庭用电',.5,6,.25,s.load)+metrics(['solar','光伏发电','kW'],['battery','储能功率','kW'],['utility','电网功率','kW'])+
  '<div class="measure"><span id="batteryMode"></span><output id="soc"></output></div><div class="bar"><span id="charge"></span></div><small id="balance" style="margin-top:9px"></small>'+
  action('equipment','近看逆变器与储能柜')+'<small style="margin-top:9px">每秒模拟 2 分钟，忽略转换损耗。</small>'
- return header('智能生活','选择生活模式，跟随 Jett 前往目的地，或切换机位查看联动设备。')+
+ return header('智能生活','选择生活模式，跟随住户前往目的地，或切换机位查看联动设备。')+
  choices('routine',routines.map(a=>a[0]))+status('destination','movement')+
  range('brightness','室内照明',0,100,1,s.brightness)+toggle('curtain','合上主卧窗帘')+toggle('fan','中央新风')+toggle('cinema','影院投影')+toggle('sensor','人到灯亮')+
+ toggle('shadeLink','联动隐私遮蔽')+'<small id="shadeStatus"></small>'+
  '<div class="cap" id="linked"></div>'+action('follow','查看联动设备',true)+choices('device',['吊灯','窗帘','投影','门厅','新风'])
 }
 export function systems({actor,person,orbit,keys,notice}){
  const fx=effects(),pins=$('#pins'),panel=$('#instrument')
+ const solarGain=comfortGlazing()
  let origin,tab=null,s,room,power,exchange,acc=0,labels=[],lastCamera=null
  const nav=$('#channels')
  nav.innerHTML=Object.entries(channels).map(([k,[name,,path]])=>'<button data-tab="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="'+path+'"/></svg>'+name+'</button>').join('')
@@ -157,11 +182,12 @@ export function systems({actor,person,orbit,keys,notice}){
    origin={x,z,h,angle,fast}
   }
   tab=channels[k]?k:'safe';acc=0;lastCamera=null
+  privacy.link('')
   document.body.classList.add('demo');$('#systems').hidden=false
   resetDoors();keys.clear();actor.set(false);setLayer(0);lighting(true);fx.select(tab)
   for(const b of nav.children)b.classList.toggle('on',b.dataset.tab===tab)
   s={time:0,window:0,curtain:false,fan:false,room:0,site:0,stage:0,events:[],hour:tab==='comfort'?14:12,sky:0,
-   cloud:0,load:2.5,stored:5.5,brightness:88,temp:29.8,rh:66,pm:48,crowd:3}
+   cloud:0,load:2.5,stored:5.5,brightness:88,temp:29.8,rh:66,pm:48,crowd:3,shadeLink:true}
   if(tab==='comfort'){s.window=.6;s.fan=true}
   panel.innerHTML=ui(tab,s);$('#console').scrollTop=0
   if(tab==='safe')safety()
@@ -174,6 +200,7 @@ export function systems({actor,person,orbit,keys,notice}){
  }
  function leave(eve){
   if(!tab)return
+  privacy.link('')
   tab=null;keys.clear();resetDoors();actor.set(false);fx.select(null);setLayer(0);lighting(eve)
   Object.assign(actor.state,origin);camera.clearViewOffset();document.body.classList.remove('demo');$('#systems').hidden=true
   pins.replaceChildren();labels=[]
@@ -189,6 +216,7 @@ export function systems({actor,person,orbit,keys,notice}){
    s.site=i;s.events=[];s.stage=0;safety()
   }else if(k==='map'){s.map=!s.map;safety()}
   else if(k.startsWith('room')){s.room=i;shot(i?'patio':'window')}
+  else if(k.startsWith('glass'))privacy.choose(comfortRooms[s.room],i)
   else if(k==='window'){s.window=s.window?0:1;$('#opening').value=s.window*100}
   else if(k.startsWith('sky')){s.sky=i;s.cloud=[0,.52,1][i];daylight(s.hour,s.cloud)}
   else if(k==='equipment'){s.equipment=!s.equipment;shot(s.equipment?'inverter':'solar')}
@@ -204,7 +232,7 @@ export function systems({actor,person,orbit,keys,notice}){
    s.manual=true;s.autoClosed=true
    for(const id of ['DOOR.05','DOOR.06'])doors.get(id).userData.manual=doors.get(id).userData.open<.5
   }else if(k==='lamp'){$('#brightness').value=s.brightness=s.brightness?0:85;s.manual=true}
-  else if(['fan','curtain','cinema','sensor'].includes(k)){s[k]=!s[k];s.manual=true}
+  else if(['fan','curtain','cinema','sensor','shadeLink'].includes(k)){s[k]=!s[k];s.manual=true}
   markers();render()
  }
  $('#systems').onclick=e=>{
@@ -224,6 +252,16 @@ export function systems({actor,person,orbit,keys,notice}){
 
  function render(){
   $('#systems').style.setProperty('--accent',tab==='safe'&&s.stage===1?'#ff8378':tab==='safe'&&s.stage===2?'#ffd28a':channels[tab][1])
+  if(tab==='comfort'){
+   const zone=comfortRooms[s.room]
+   s.glass=privacy.mode(zone)
+   const locked=privacy.locked(zone)
+   for(const b of panel.querySelectorAll('[data-do^="glass"]')){
+    b.disabled=locked
+    b.setAttribute('aria-pressed',String(Number(b.dataset.do.at(-1))===s.glass))
+   }
+   set('glassStatus',(locked?'暮色自动遮蔽':zone+'窗')+' · 两处折算透光 '+Math.round(100*s.solarGain)+'%')
+  }
   for(const b of panel.querySelectorAll('.choices button')){
    const id=b.dataset.do,key=id.slice(0,-1)
    b.classList.toggle('on',Number(id.at(-1))===(key==='device'?(s.follow?-1:room):s[key]))
@@ -262,7 +300,10 @@ export function systems({actor,person,orbit,keys,notice}){
    set('destination',routines[s.routine][7])
    set('movement',!a.dest?'路线中断':a.status==='待机'&&!a.route.length?'已到达':a.status)
    set('brightnessV',s.brightness+'% · '+(s.brightness>50?'自然暖光':'低照度暖光'))
-   text('follow',s.follow?'查看联动设备':'跟随 Jett')
+   text('follow',s.follow?'查看联动设备':'跟随住户')
+   set('shadeStatus',!s.shadeLink?'按隐私面板设置':[
+    '回家时恢复原有窗户设置','离家时临时遮蔽全屋外窗','睡眠时临时遮蔽卧室与卫浴窗','观影时临时遮蔽影院外窗'
+   ][s.routine])
    set('linked',(s.manual?'手动调整':'模式联动')+' · '+(s.fan?'新风送风中':'新风关闭')+' · '+(s.sensor?'感应照明开启':'感应关闭'))
   }
  }
@@ -271,11 +312,13 @@ export function systems({actor,person,orbit,keys,notice}){
   s.time+=dt;acc+=dt
   if(tab==='safe'){actor.tick(dt);fx.safe(s,actor.man)}
   if(tab==='comfort'){
+   s.solarGain=solarGain()
    exchange=air(s,dt)
    for(const id of ['COMFORT.PATIO.W','COMFORT.PATIO.E'])doors.get(id).userData.manual=s.window
   }
   if(tab==='green'){power=grid(s,dt);fx.energy(dt,power)}
   if(tab==='smart'){
+   privacy.link(s.shadeLink?routines[s.routine][0]:'')
    if(s.follow)person.update(dt)
    else actor.tick(dt)
    if(s.routine===1&&!s.autoClosed&&!actor.state.route.length&&actor.state.dest?.name==='入户门厅'){

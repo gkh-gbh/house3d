@@ -18,7 +18,7 @@
 <div id="stairs" class="glass" hidden><button id="up">上楼起点</button><button id="down">下楼起点</button><button id="childVent" aria-pressed="false" hidden>打开气窗</button><button id="kitchenDoor" hidden>打开移门</button><button id="hood" hidden>开启烟机</button></div>
 <div id="suiteNav" class="glass" hidden><button id="suite">卧室</button><button id="dressing">衣帽间</button><button id="bathroom">双台盆</button><button id="shower">淋浴与浴缸</button></div>
 <section id="people" hidden>
-<div id="personStatus" class="glass"><span id="motion"></span><strong id="target"></strong><button id="portrait" aria-pressed="false" title="近看 Jett，可拖动旋转视角">特写</button><button id="pace">步行</button><button id="break">停止</button><button id="recenter">复位</button></div>
+<div id="personStatus" class="glass"><span id="motion"></span><strong id="target"></strong><button id="portrait" aria-pressed="false" title="近看住户，可拖动旋转视角">特写</button><button id="pace">步行</button><button id="break">停止</button><button id="recenter">复位</button><button id="jettToggle" role="switch" aria-checked="false">Jett 彩蛋<span aria-hidden="true"></span></button></div>
 <div id="navPanel" class="glass"><div class="caption">选择目的地 · 自动寻路</div><div id="destinations"></div></div>
 </section>
 <aside class="glass" id="rail"><button data-icon="home" id="home" title="恢复当前视角"></button><i></i><button data-icon="plus" id="plus" title="放大"></button><button data-icon="minus" id="minus" title="缩小"></button><i></i><button id="capture" data-icon="camera" title="保存场景截图"></button></aside>
@@ -37,13 +37,13 @@
  <div id="timeline"><button id="transport">暂停</button><div id="chapters"></div><span id="timecode"></span></div>
 </div>
 <dialog><button class="close" data-icon="close" title="关闭"></button><small>ATRIUM &nbsp; / &nbsp; 操作指南</small><h2>探索镜庭</h2>
-<p><b>厨房与隐私</b>在中式热厨、C形操作台和餐厨衔接视角控制移门和烟机，在窗边书架视角开关儿童房气窗。右上角隐私设置可逐区切换外窗透视效果。</p>
+<p><b>厨房与隐私</b>在中式热厨、C形操作台和餐厨衔接视角控制移门和烟机，在窗边书架视角开关儿童房气窗。在右上角「隐私」分区调节窗户。主卧中庭窗默认遮蔽。遮蔽挡住直射光，单向保留采光。</p>
 <p><b>建筑分析</b><a href="./analysis.html" target="_blank" rel="noopener">打开分析页</a>，调整朝向、开窗和围护参数，查看设计初筛结果。</p>
-<p><b>自动漫游</b>点击右下方自动漫游观看七段镜头。空格播放或暂停，左右方向键切换镜头，Esc 退出。</p>
+<p><b>自动漫游</b>点击右下方自动漫游观看八段镜头。空格播放或暂停，左右方向键切换镜头，Esc 退出。</p>
 <p><b>自由环视</b>左键拖动旋转，右键平移，滚轮缩放。</p>
-<p><b>步行漫游</b>拖动转头，WASD 或方向键移动，Shift 加速。点「上楼起点」或「下楼起点」，按住 W 沿楼梯行走。靠近门扇会自动开启。</p>
-<p><b>场景联动</b>选择安全、舒适、绿色或智慧。点击图中标记或使用控制面板操作。场景均为本地模拟。按 H 可隐藏界面，按 Esc 返回庭院。</p>
-<p><b>住户体验</b>点击目的地自动行走，选择客厅沙发或家庭影院后自动入座，也可直接点击沙发。拖动旋转跟随镜头，用 WASD 接管行走。点击步行切换跑步，复位可回到客厅。</p>
+<p><b>步行漫游</b>拖动转头，WASD 或方向键移动，Shift 加速。点「上楼起点」或「下楼起点」，按住 W 沿楼梯行走。靠近门扇会自动开启。在二层选择「花园入口」，按住 W 穿过移门进入家庭书房。</p>
+<p><b>场景联动</b>选择安全、舒适、绿色或智慧。在舒适中同步调节厨房和客厅的隐私玻璃，在智慧中开关睡眠、观影、离家时的自动遮蔽。场景均为本地模拟。按 H 可隐藏界面，按 Esc 返回庭院。</p>
+<p><b>住户体验</b>默认使用白模住户，打开「Jett 彩蛋」可随时切换人物。点击目的地自动行走，选择客厅沙发或家庭影院后自动入座，也可直接点击沙发。拖动旋转跟随镜头，用 WASD 接管行走。点击步行切换跑步，复位可回到客厅。</p>
 <p><b>分层剖视</b>选择楼层，拖动滑块调节剖切高度。二层保留中庭挑空，可俯瞰楼下。</p>
 <p><b>查看物件</b>单击家具或设备查看信息。选中门扇可手动开合。按 Esc 清除选择或退出当前模式。</p>
 <p><b>切换视角</b>使用底部缩略图或数字键 1–8。按 H 隐藏或恢复界面。</p></dialog>

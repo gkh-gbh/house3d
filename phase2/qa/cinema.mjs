@@ -13,7 +13,7 @@ try{
  assert.ok(await page.evaluate(()=>tour.camera.matrixWorld.elements[5]>.2))
  await page.click('#playTour')
  await page.keyboard.press('Space')
- for(const [i,t] of [3,10,15,21,26,32,40].entries()){
+ for(const [i,t] of [3,10,15,21,26,32,39,46].entries()){
   await page.evaluate(t=>tour.reel.seek(t),t)
   await snap('take'+i)
  }
@@ -23,7 +23,7 @@ try{
  assert.equal(await page.evaluate(()=>tour.mode),'walk')
  await page.evaluate(()=>location.hash='tour')
  await page.waitForFunction(()=>tour.reel.active)
- await page.evaluate(()=>tour.reel.seek(43.92))
+ await page.evaluate(()=>tour.reel.seek(49.92))
  await page.waitForFunction(()=>!tour.reel.active)
  await page.click('#orbit');await page.waitForTimeout(880)
  await page.setViewportSize({width:390,height:844});await snap('portrait')

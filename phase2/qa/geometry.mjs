@@ -197,6 +197,33 @@ check('客厅画册', () => {
 })
 const single = name => expectCount(ofType(name),1,name)[0]
 const bounds = list => list.reduce((box,p) => box.union(p.box), new Box3())
+check('主卫浴缸与衣帽间', () => {
+  const bath = single('Bath').box
+  const gap = single('Privacy glass').box.min.z - bath.max.z
+  assert(Math.abs(bath.getSize(v()).z - 1.7) < epsilon && gap >= .85)
+  const stool = single('Ottoman'), desk = single('Vanity desk').box
+  const doors = ofType('Panel').filter(p => p.group === 'B3 Dressing')
+  const clear = Math.min(...doors.map(p => p.box.distanceToPoint(stool.center))) - stool.box.getSize(v()).x / 2
+  assert(Number.isFinite(clear) && clear > .29 && desk.min.y - stool.box.max.y > .27)
+  assert(stool.center.z < desk.max.z && stool.center.z > desk.min.z)
+  return '浴缸南端 ' + mm(gap) + ' mm，圆凳距最近闭合柜门 ' + mm(clear) + ' mm'
+})
+check('花园与家庭书房', () => {
+  const garden = name => ofType(name).filter(p => p.group === 'B5 Sky lounge')
+  const [north,west] = expectCount(garden('Garden bed'),2,'转角花槽').sort((a,b)=>a.center.z-b.center.z)
+  assert(Math.abs(north.box.max.z-west.box.min.z)<epsilon)
+  const planters = bounds([north,west])
+  const rails = ofType('Balustrade').filter(p => p.mat === 'dark' && p.center.x < -6)
+  const setbacks = expectCount(rails,2,'花园栏杆基座').map(p=>p.box.distanceToPoint(planters.min))
+  assert(Math.min(...setbacks) > .81 && bounds(garden('Soil')).max.y < 4.08)
+  const shelves = expectCount(ofType('Library shelf'),24,'书房层板')
+  const books = expectCount(ofType('Library book'),180,'书房藏书')
+  for (const book of books) floorGap(book,shelves)
+  expectCount(ofType('Library chair'),4,'共读桌座椅')
+  expectCount(ofType('Library seat'),3,'南窗座垫')
+  assert(single('Library table').box.getSize(v()).x > 2.8)
+  return '花槽距栏杆基座 ' + setbacks.map(mm).join(' / ') + ' mm，180 本书均有承托'
+})
 function expectClear(box, title) {
   const obstacle = parts.find(p => box.intersectsBox(p.box))
   assert(!obstacle, title + ' 遇到 ' + obstacle?.name)
@@ -373,7 +400,7 @@ check('梯段两侧防护', () => {
 })
 check('阳台与连廊栏板', () => {
   const rails = ofType('Balustrade')
-  const caps = expectCount(rails.filter(p => p.mat === 'gold'), 9, '栏杆压顶（含主卧低窗）')
+  const caps = expectCount(rails.filter(p => p.mat === 'gold'), 7, '栏杆压顶（含主卧低窗）')
   const height = Math.min(...caps.map(p => p.box.max.y - 3.8))
   assert(height >= 1.2 - epsilon, '最低压顶距楼面 ' + mm(height) + ' mm')
   const glass = rails.filter(p => p.mat === 'glass')
@@ -390,7 +417,7 @@ check('阳台与连廊栏板', () => {
       assert(gap <= .11, cap.name + ' 压顶下方缺少连续填板')
     }
   }
-  return '9 段压顶（含主卧低窗），最低 ' + mm(height) + ' mm'
+  return '7 段压顶（含主卧低窗），最低 ' + mm(height) + ' mm'
 })
 
 function around(origin, rotation) {
@@ -401,7 +428,7 @@ function openDoor(p) {
   const id = devices[p.id]?.parent || p.id
   if (!id.startsWith('DOOR.')) return p
   let transform
-  if (id === 'DOOR.09' || id === 'DOOR.11') {
+  if (id === 'DOOR.09' || id === 'DOOR.11' || id === 'DOOR.13') {
     const [dx,dz] = slideOffset(id, 1)
     transform = new Matrix4().makeTranslation(dx,0,dz)
   } else {
@@ -566,9 +593,9 @@ for (const [label, eyes, targets, types] of surveys) {
   })
 }
 // Design review: unlike the corridor test, look across the void from the
-// garden at a seated person. Compare the current glazing with a local screen.
+// family study at a seated person. Compare the current glazing with a local screen.
 // Report the baseline without requiring that exposed sightlines stay exposed.
-check('二层花园→主卧坐姿（方案对照）', () => {
+check('家庭书房→主卧坐姿（分区遮蔽）', () => {
   const eyes = grid([-6.62],[-2.60,-3.20],5.35)
   const opaque = parts.filter(p=>p.mat!=='glass')
   const west = ofType('Glazing').filter(p=>Math.abs(p.center.x-6)<.01 && p.center.z>0)
@@ -585,7 +612,7 @@ check('二层花园→主卧坐姿（方案对照）', () => {
   const total = eyes.length*suite.length
   const clear = visible(opaque), screened = visible([...opaque,...west])
   assert(screened===0, '单独遮蔽中庭窗仍有直视路径')
-  return '外窗透明时无遮挡 ' + clear + '/' + total + '，假设两片中庭窗遮蔽后 ' + screened + '/' + total
+  return '外窗透明时无遮挡 ' + clear + '/' + total + '，两片中庭窗遮蔽后 ' + screened + '/' + total
 })
 if (failures.length) {
   console.error(`几何复核未通过，共 ${failures.length} 项，详见上方标记。`)

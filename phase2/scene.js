@@ -5,7 +5,7 @@ import {decor} from './decor.js'
 import {suiteCentre,curtainStretch} from './motion.js'
 import {installPrivacy} from './privacy.js'
 export {privacyBlocks} from './privacy.js'
-let syncPrivacy
+export let privacy
 let garden,styling
 const lights={value:null}
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -262,10 +262,7 @@ export async function load(){
  }
  for(const [id,g] of actuators)if(id.startsWith('SMART.CURTAIN.'))prepareCurtain(g)
  garden=landscape(scene,items,dusk,time);styling=decor(scene,items,dusk,time);styling.add(haloes(items,dusk,interior))
- syncPrivacy=installPrivacy(batches,{cut,dusk,noise,horizon},()=>{
-  last='' // Refresh the cached pool reflection even if the camera is stationary.
-  draw(performance.now())
- })
+ privacy=installPrivacy(batches,{cut,dusk,noise,horizon},()=>draw(performance.now()))
  setLayer(0);lighting(true)
 }
 export function lighting(eve){
@@ -287,11 +284,11 @@ function capWalls(floor,level){
  const temp=new T.Object3D()
  for(const {name,lo,hi,mesh,mat} of items){
   if(!mesh.visible||lo.y>=level||hi.y<=level||hi.z<-6.01)continue
-  if(!/^(Wall|Lintel|Stone core|Travertine pier|Travertine monolith|Mullion|Jamb|West column|Cabinet|Display wall|Fridge|Closet|Mirror support|Mirror wall|Soffit|Headboard|Cinema panel|Stile|Sill|Console|Vein cut slab|Panel|Vanity|Tank|Island|Door|Privacy return|Silver|Speaker|Brushed steel)$/.test(name.split('.')[0]))continue
+  if(!/^(Wall|Lintel|Stone core|Travertine pier|Travertine monolith|Mullion|Jamb|West column|Cabinet|Display wall|Fridge|Closet|Mirror support|Mirror wall|Soffit|Headboard|Cinema panel|Stile|Sill|Console|Vein cut slab|Panel|Vanity|Tank|Island|Door|Privacy return|Silver|Speaker|Brushed steel|Library (wall|frame|bookcase|cabinet|shelf))$/.test(name.split('.')[0]))continue
   temp.position.set((lo.x+hi.x)/2,level-.005,(lo.z+hi.z)/2)
   temp.scale.set(hi.x-lo.x,.011,hi.z-lo.z);temp.updateMatrix()
   caps.setMatrixAt(caps.count,temp.matrix)
-  caps.setColorAt(caps.count++,new T.Color(/Wall|Stone|pier|Lintel|monolith/.test(name)?0xffffff:0xd7c8b7))
+  caps.setColorAt(caps.count++,new T.Color(/Wall|Library wall|Stone|pier|Lintel|monolith/.test(name)?0xffffff:0xd7c8b7))
  }
  caps.instanceMatrix.needsUpdate=true;if(caps.instanceColor)caps.instanceColor.needsUpdate=true
 }
@@ -308,7 +305,10 @@ export function setLayer(floor,level=floor===1?1.55:5.35){
  capWalls(floor,level);renderer.shadowMap.needsUpdate=true;last=''
 }
 export function draw(t){
- syncPrivacy?.()
+ if(privacy?.sync()){
+  renderer.shadowMap.needsUpdate=true
+  last='' // The cached pool reflection also contains the affected glazing.
+ }
  const {x,y,z}=camera.position
  const upstairs=cut.value>10&&y>3.8&&y<7.2&&z<=.44&&z>=-5.8
  roomMirrors.forEach((m,i)=>m.visible=upstairs&&(i?x>9.73&&x<12.9:x>7.55&&x<9.53))

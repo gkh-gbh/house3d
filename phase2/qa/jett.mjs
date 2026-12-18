@@ -14,7 +14,7 @@ async function photo(name,y,angle,r,fov){
  fs.writeFileSync('qa/'+name+'.jpg',Buffer.from(url,'base64'))
 }
 try{
- await page.click('#person');await page.waitForTimeout(650)
+ await page.click('#person');await page.click('#jettToggle');await page.waitForTimeout(650)
  console.log(await page.evaluate(()=>{
   const {man,legs}=tour.actor
   let out={}

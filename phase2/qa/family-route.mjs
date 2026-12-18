@@ -6,7 +6,7 @@ try {
  await page.click('#person')
  // Advance the actual resident and door controllers at a fixed step. Inspect
  // in both directions so that each entrance is tested on the return trip.
- const stops=['中式厨房','儿童书桌','共用客卫','儿童房','共用客卫','客房','家庭影院','健身房']
+ const stops=['中式厨房','儿童书桌','共用客卫','儿童房','共用客卫','客房','家庭影院','健身房','空中花园','家庭书房']
  const route=stops.map(label=>places.findIndex(p=>p.name===label))
  const result=await page.evaluate(list=>{
   const {actor,doors,updateDoors}=tour
@@ -18,7 +18,8 @@ try {
    ['DOOR.01','x',-8.66,'z',-.35,.77],
    ['DOOR.11','z',-2.264,'x',-1.94,-.12],
    ['DOOR.02','z',-1.97,'x',-7.29,-6.15],
-   ['DOOR.08','z',-.29,'x',7.04,8.32]
+   ['DOOR.08','z',-.29,'x',7.04,8.32],
+   ['DOOR.13','z',1.449,'x',-8.298,-6.852]
   ]
   for(const index of list){
    const from=s.dest?.name
@@ -33,6 +34,8 @@ try {
     if(night&&(s.x> -6.1||doors.get('DOOR.01').userData.open>0))
      throw Error('Night walk detoured by the dining table or opened the guest bedroom')
     for(const [id,axis,line,across,start,end] of portals){
+     // The study entrance is directly above the night route to the bathroom.
+     if(Math.abs(s.h-doors.get(id).position.y)>.3)continue
      if((prev[axis]<line)===(s[axis]<line))continue
      const t=(line-prev[axis])/(s[axis]-prev[axis])
      const at=prev[across]+t*(s[across]-prev[across])
@@ -58,7 +61,7 @@ try {
   assert.equal(name,goal.name)
   assert(Math.hypot(goal.p[0]-x,goal.p[1]-z)<.01,name)
  }
- assert.equal(new Set(result.samples.map(([id])=>id)).size,6)
+ assert.equal(new Set(result.samples.map(([id])=>id)).size,7)
  for(const [id,open] of result.samples) assert(open>=.9,id+' only '+open+' open')
  // A panel can sweep across a running resident before they cross its sill.
  // Transform the person's centre into each moving part's closed coordinates.

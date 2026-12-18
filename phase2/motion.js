@@ -21,6 +21,7 @@ export const ease = t => t*t*(3-2*t)
 const clamp = t => Math.min(1,Math.max(0,t))
 
 export function slideOffset(key,t){
+ if(key==='DOOR.13')return [-1.62*ease(t),0]
  if(key==='DOOR.11')return [-1.945*ease(t),0]
  if(key==='DOOR.09'||key==='SUITE.SLIDE'){
   const bathroom=key==='DOOR.09'

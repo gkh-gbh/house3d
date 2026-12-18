@@ -16,6 +16,7 @@ export const places=[
  {name:'共用客卫',p:[-6.63,-3.51],f:0,face:-1.57},
  {name:'健身房',p:[7.5,-1.96],f:0,face:2.25},
  {name:'客房',p:[-9.46,-.54],f:0,face:-1.57},
+ {name:'家庭书房',p:[-7.52,4.15],f:1,face:-Math.PI/2},
 ]
 export const landings=[[4.95,4.11],[4.95,-4.18]]
 // The ground-floor hallway passes below the upper landing. Never snap up to it.
@@ -146,5 +147,5 @@ export function solid(p){
  const n=p.name.split('.')[0]
  // Furniture and finishes omitted by the earlier room-only filter matter at shoulder height.
  if (n==='Column' && (p.hi.x-p.lo.x>.3 || p.hi.z-p.lo.z>.3)) return true
- return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Footboard.*|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Counter|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
+ return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Footboard.*|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Counter|Library .*|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
 }

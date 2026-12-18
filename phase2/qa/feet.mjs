@@ -4,8 +4,7 @@ try{
  await page.click('#person')
  const result=await page.evaluate(()=>{
   const a=tour.actor,s=a.state,m=a.man
-  let body
-  m.traverse(o=>{if(o.material?.name.includes('TattooMI'))body=o})
+  const body=a.body
   const shoes=[[],[]],v=m.position.clone(),pos=body.geometry.attributes.position
   for(let i=0;i<pos.count;i++){
    v.fromBufferAttribute(pos,i)

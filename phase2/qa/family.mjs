@@ -69,6 +69,15 @@ try {
   return tour.camera.position.z
  })
  assert(z< -1.3,'影院到健身房通道受阻')
+ await shot('studyDoor','花园入口')
+ await waitDoor('DOOR.13',0)
+ await page.keyboard.down('w')
+ try {
+  await page.waitForFunction(()=>tour.camera.position.z>2.55,null,{timeout:6500})
+ } finally {await page.keyboard.up('w')}
+ await waitDoor('DOOR.13',1)
+ await page.click('[data-visit="16"]')
+ await snap('reading')
  await page.setViewportSize({width:390,height:844})
  await shot('lobby','开敞餐厅')
  assert(await page.evaluate(()=>document.querySelector('#stairs').scrollWidth<=innerWidth))

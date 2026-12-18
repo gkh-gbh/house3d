@@ -107,19 +107,23 @@ export function motion(glb,items){
  })
  const spine=byName('Spine2'),chest=byName('Spine4'),neck=byName('Neck')
  // Project the actual sole contour onto the ground for heel strike and toe-off.
- let body
- man.traverse(o=>{if(o.material?.name.includes('TattooMI'))body=o})
- const vertices=body.geometry.attributes.position
- for(const leg of legs){
+ function clearance(vertices,leg){
   const outline=[]
   for(let i=0;i<vertices.count;i++){
    if(vertices.getY(i)<.096&&vertices.getX(i)*leg.sign>0)
     outline.push([leg.bind.y-vertices.getY(i),vertices.getZ(i)-leg.bind.z])
   }
-  leg.clearance=Array.from({length:129},(_,i)=>{
+  return Array.from({length:129},(_,i)=>{
    const a=(i-24)/100
    return Math.max(...outline.map(([y,z])=>y*Math.cos(a)+z*Math.sin(a)))
   })
+ }
+ const profiles=new Map()
+ function shoes(mesh){
+  if(!profiles.has(mesh)){
+   profiles.set(mesh,legs.map(l=>clearance(mesh.geometry.attributes.position,l)))
+  }
+  legs.forEach((leg,i)=>{leg.clearance=profiles.get(mesh)[i]})
  }
  const overlays=[hips.parent,...lids.map(([bone])=>bone),spine,chest,neck,head,...legs.flatMap(l=>[l.thigh,l.knee,l.foot,l.arm,l.elbow,l.hand]),
    byName('R_Sash_Base'),byName('L_BeltCloth_01'),byName('Ponytail1')].map(o=>[o,o.quaternion.clone()])
@@ -222,8 +226,8 @@ export function motion(glb,items){
    if(u){
     const weight=smoothstep(u,.09,.81)
     aim(l.arm,l.elbow,vector(.21+.45*lean,.18),weight)
-    aim(l.elbow,l.hand,vector(.97+.34*lean,-.22),weight)
-    aim(l.hand,l.middle,vector(1.2,-.12),weight)
+    aim(l.elbow,l.hand,vector(1.085+.23*lean,-.22),weight)
+    aim(l.hand,l.middle,vector(1.25,-.12),weight)
    }
   }
   if(s.rest>sitEnd)recline(s.rest)
@@ -268,5 +272,5 @@ export function motion(glb,items){
    aim(l.hand,l.middle,vector(-1,-.077+.19*i,.08),weight)
   }
  }
- return {animate,legs,hips,head,reset}
+ return {animate,legs,hips,head,reset,shoes}
 }

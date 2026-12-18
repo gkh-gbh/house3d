@@ -1,11 +1,11 @@
 // The index is exported in Three.js axes, in metres. +X east, +Y up, +Z south
 // when rotation is zero. The south-facing glazing is observed from the yard.
 const rad = Math.PI / 180
-const glass = new Set(['Pane', 'Clerestory', 'Glazing'])
+const glass = new Set(['Pane', 'Clerestory', 'Glazing', 'Library glazing'])
 const structure = new Set([
   'Wall', 'Jamb', 'Mullion', 'Rail', 'Transom', 'Stile', 'Sill', 'Lintel',
   'Header', 'Soffit', 'Ivory cornice', 'Bronze reveal', 'Travertine pier',
-  'Sun blade', 'Shade', 'Beam', 'Pergola', 'West column', 'Head track'
+  'Sun blade', 'Library wall', 'Library frame', 'West column', 'Head track'
 ])
 
 export function fromIndex(index) {

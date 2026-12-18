@@ -21,7 +21,7 @@ const views=[
  ['儿童卧室','一层',[-11.49,1.63,7.33],[-10.35,1.23,2.9],69],
  ['家庭影院','一层',[6.53,1.66,7.24],[10.58,1.28,1.06],60],
  ['主人套房','二层',[7.98,5.36,5.38],[11.58,4.98,2.35],65],
- ['空中花园','二层',[-6.83,5.43,-4.32],[-9.66,4.67,1.14],66],
+ ['空中花园','二层',[-7.42,5.43,-4.49],[-10.16,4.61,.67],71],
  ['池畔露台','户外',[5.21,1.27,18.61],[-1.49,3.17,4.75],59],
  ['衣帽间','二层',[7.98,5.43,-.72],[8.86,5.12,-3.37],72],
  ['主卫干区','二层',[11.65,5.43,-.76],[10.05,5.01,-2.28],74],
@@ -31,13 +31,15 @@ const views=[
  ['中式热厨','一层',[-4.72,1.63,-3.94],[-.92,1.22,-4.79],76],
  ['入户平台','户外',[2.86,1.49,-12.9],[2.86,1.58,-5.9],52],
  ['健身房','一层',[6.65,1.63,-1.35],[11.8,1.12,-3.58],69],
- ['露台花艺','二层',[-7.44,5.43,3.1],[-9.51,4.58,3],63],
+ ['家庭书房','二层',[-6.96,5.43,2.33],[-10.59,5.04,5.42],76],
  ['儿童书房','一层',[-10.34,1.63,5.12],[-6.57,1.16,6.39],66],
  ['C形操作台','一层',[.87,1.63,-2.93],[-3.44,1.14,-4.29],71],
  ['影院通道','一层',[6.83,1.63,4.28],[7.98,1.35,-.25],68],
  ['开敞餐厅','一层',[-7.2,1.63,3.84],[-6.67,1.15,-3.55],79],
  ['窗边书架','一层',[-9.34,1.63,5.29],[-12.58,1.02,5.95],70],
- ['餐厨衔接','一层',[1.94,1.63,.08],[-2.42,1.37,-3.2],74]
+ ['餐厨衔接','一层',[1.94,1.63,.08],[-2.42,1.37,-3.2],74],
+ ['花园入口','二层',[-7.57,5.43,-1.92],[-7.57,5.12,3.6],73],
+ ['南窗阅读','二层',[-11.99,5.43,6.05],[-7.99,4.83,7.92],74]
 ]
 const orbit=new OrbitControls(camera,canvas)
 orbit.enableDamping=false;orbit.minDistance=.36;orbit.maxDistance=64;orbit.maxPolarAngle=Math.PI*.492
@@ -46,7 +48,7 @@ let mode='orbit',floor=1,index=0,dusk=true,selected=null,drag=null,yaw=0,pitch=0
 const cutHeight=()=>Number($('#height').value)+(floor===1?0:3.8)
 function notice(msg){clearTimeout(toast);$('#notice').textContent=msg;$('#notice').hidden=false;toast=setTimeout(()=>$('#notice').hidden=true,2500)}
 const kitchen=kitchenControls(scene,doors,notice)
-const roomGroups=[[3,17,21,20,12,11],[4,19,15],[13,18,22]]
+const roomGroups=[[3,17,21,20,12,11],[4,19,15],[13,18,22],[6,23,16,24]]
 function toggleVent(){
  const data=doors.get('CHILD.VENT').userData
  data.manual=!data.manual
@@ -267,8 +269,8 @@ for(const b of document.querySelectorAll('[data-code]')){
  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
 }
 const category={Access:'通行设施',Safety:'安全设施',Comfort:'舒适环境',Smart:'智慧家居',Green:'绿色能源',Home:'生活家电'}
-const rooms={A0:'一层地面',A1:'建筑围护',A2:'楼梯',A3:'会客厅',A4:'中式热厨',A5:'餐厅',A6:'壁炉',A7:'儿童卧室与书房',A8:'次卧',A9:'书房',AA:'共用客卫',AB:'影音室',AC:'健身房',B0:'二层连廊',B1:'二层围护',B2:'主人套房',B3:'衣帽间',B4:'主卫',B5:'空中花园',B6:'露台休闲区',B7:'露天泡池',B8:'卧室陈设',C:'屋顶',D:'吊灯',E:'景观',F:'庭院泳池',Home:'生活陈设',Site:'入户坡道'}
-const labels={Wall:'墙体',Pane:'落地玻璃',Glazing:'窗玻璃',Mullion:'窗框',Limestone:'石材地面',Foundation:'基础',Screen:'影院屏幕',Table:'餐桌',Counter:'厨房操作台',Footboard:'软包床尾板',Duvet:'床品',Carpet:'地毯',Pillow:'枕头','Child bed':'儿童床','Child wardrobe':'滑门衣柜','Child bookcase':'靠墙书柜','Child desk':'儿童书桌','Child chair':'学习椅','Child quilt':'儿童床','Child rug':'游戏地毯',Speaker:'壁挂音响','Kitchen glass':'中厨固定玻璃',Hob:'双眼灶','Wet sink':'厨房水槽',Soffit:'木饰面檐底','Ivory cornice':'浅色檐口',Daybed:'休闲沙发',Upholstery:'沙发座垫',Cushion:'靠垫',Crown:'景观树',Deck:'木平台',Ipe:'露台木地板',Balustrade:'护栏',Parasol:'遮阳伞',Clerestory:'高窗',Slate:'电视屏幕',Cabinet:'橱柜',Bath:'浴缸'}
+const rooms={A0:'一层地面',A1:'建筑围护',A2:'楼梯',A3:'会客厅',A4:'中式热厨',A5:'餐厅',A6:'壁炉',A7:'儿童卧室与书房',A8:'次卧',A9:'书房',AA:'共用客卫',AB:'影音室',AC:'健身房',B0:'二层连廊',B1:'二层围护',B2:'主人套房',B3:'衣帽间',B4:'主卫',B5:'空中花园',B6:'家庭书房阅读角',B7:'露天泡池',B8:'卧室陈设',B9:'家庭书房',C:'屋顶',D:'吊灯',E:'景观',F:'庭院泳池',Home:'生活陈设',Site:'入户坡道'}
+const labels={'Library bookcase':'整墙书柜','Library bench':'南窗长座','Library book':'藏书','Library table':'家庭共读桌','Library glazing':'书房玻璃','Library wall':'书房墙体','Library pendant':'共读桌吊灯','Library chair':'阅读椅','Library shelf':'书架层板','Library writing pad':'书写垫','Library seat':'窗边坐垫',Wall:'墙体',Pane:'落地玻璃',Glazing:'窗玻璃',Mullion:'窗框',Limestone:'石材地面',Foundation:'基础',Screen:'影院屏幕',Table:'餐桌',Counter:'厨房操作台',Footboard:'软包床尾板',Duvet:'床品',Carpet:'地毯',Pillow:'枕头','Child bed':'儿童床','Child wardrobe':'滑门衣柜','Child bookcase':'靠墙书柜','Child desk':'儿童书桌','Child chair':'学习椅','Child quilt':'儿童床','Child rug':'游戏地毯',Speaker:'壁挂音响','Kitchen glass':'中厨固定玻璃',Hob:'双眼灶','Wet sink':'厨房水槽',Soffit:'木饰面檐底','Ivory cornice':'浅色檐口',Daybed:'休闲沙发',Upholstery:'沙发座垫',Cushion:'靠垫',Crown:'景观树',Deck:'木平台',Ipe:'露台木地板',Balustrade:'护栏',Parasol:'遮阳伞',Clerestory:'高窗',Slate:'电视屏幕',Cabinet:'橱柜',Bath:'浴缸'}
 let highlight
 const tint=new T.MeshBasicMaterial({color:0xffc478,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
 function pick(e){
@@ -350,6 +352,10 @@ function move(x,z){
  let h=nextFloor(x,z)
  if(h===null)return
  if(h<1&&kitchen.blocked(x,z))return
+ if(h>3){
+  const {position}=doors.get('DOOR.13')
+  if(Math.abs(z-position.z)<.18&&Math.abs(x-position.x)<.94)return
+ }
  for(const {lo,hi} of colliders){
   if(hi.y<h+.29||lo.y>h+1.69)continue
   if(x>lo.x-.142&&x<hi.x+.142&&z>lo.z-.142&&z<hi.z+.142)return
@@ -412,7 +418,7 @@ function openingAhead(){
 }
 function updateDoors(dt){
  for(const [key,d] of doors){
-  const slide=key.startsWith('COMFORT.PATIO.')||key==='SUITE.SLIDE'||key==='DOOR.09'||key==='DOOR.11'
+  const slide=key.startsWith('COMFORT.PATIO.')||key==='SUITE.SLIDE'||key==='DOOR.09'||key==='DOOR.11'||key==='DOOR.13'
   // Trigger at the doorway, not at the moving leaf (which would retrigger on retreat).
   const origin=d.userData.closed
   const personActive=mode==='person'||(mode==='lab'&&actor.man.visible)
@@ -424,6 +430,12 @@ function updateDoors(dt){
   if(!near&&d.userData.near)d.userData.manual=undefined
   d.userData.near=near
   let wanted=Number(d.userData.manual??near)
+  if(key==='DOOR.13'){
+   const p=personActive?actor.state:camera.position
+   const upstairs=personActive?p.h>3:mode==='walk'&&foot>3
+   // Keep the full sliding track clear, even when the visitor stops halfway.
+   if(upstairs&&Math.abs(p.z-origin.z)<.32&&Math.abs(p.x-origin.x)<1.05)wanted=1
+  }
   if(key==='DOOR.11')wanted=kitchen.target(mode,camera.position,actor.state,lab?.tab,keys)
   let k=d.userData.open
   if(wanted===k)continue
@@ -477,13 +489,14 @@ async function start(){
   else if(k==='sleep'){enterLab('smart');$('#instrument [data-do=routine2]').click()}
   else if(['safe','comfort','green','smart'].includes(k))enterLab(k)
   else if(k==='resident'||k==='jett'||k==='vita'){
+   actor.setJett(k==='jett')
    $('#person').click()
    if(k!=='resident')person.closeup(true)
   }
   else if(k==='ground') {floor=1;view(20,'cut',false)}
   else if(k==='plan') {floor=2;view(5,'cut',false)}
   else {
-   const shots={suite:5,closet:8,bath:9,shower:10,children:3,study:17,lobby:20,library:21,dining:22,pantry:18,aisle:19,cinema:4,guest:11,wc:12,kitchen:13,entry:14,gym:15,flowers:16}
+   const shots={suite:5,closet:8,bath:9,shower:10,children:3,study:17,lobby:20,library:21,dining:22,pantry:18,aisle:19,cinema:4,guest:11,wc:12,kitchen:13,entry:14,gym:15,flowers:16,reading:16,garden:6,studyDoor:23,windowSeat:24}
    if(Object.hasOwn(shots,k))view(shots[k],null,false)
   }
  }
