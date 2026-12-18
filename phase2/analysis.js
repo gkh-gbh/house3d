@@ -1,4 +1,4 @@
-import {fromIndex, daylight, daySeries, ventilation, heatLoss, transmission, waterMass} from './analysis-model.js'
+import {fromIndex, daylight, daySeries, ventilation, heatLoss, transmission, tableShade} from './analysis-model.js'
 
 const get = id => document.getElementById(id)
 const schema = 'atrium.envelope.v1'
@@ -8,6 +8,10 @@ const value = (id, amount, unit) => {
   const suffix = document.createElement('small')
   suffix.textContent = unit
   get(id).replaceChildren(String(amount), suffix)
+}
+get('gardenHour').oninput=e=>{
+  get('hour').value=e.target.value
+  get('hour').dispatchEvent(new Event('input',{bubbles:true}))
 }
 const controls = [
   ['location','latitude','纬度',-65,65,0.1,31.2,n => (n<0?'南纬 ':'北纬 ') + fixed(Math.abs(n))+'°'],
@@ -22,7 +26,6 @@ const controls = [
   ['heat','u','玻璃传热系数 U',0.6,6,0.1,1.8,'W/(m²·K)'],
   ['heat','delta','室内高于室外',0,45,1,18,'K'],
   ['noise','reduction','完好玻璃隔声量',15,55,1,35,'dB'],
-  ['waterLevel','fill','水深占内深比例',0,100,'any',0,n=>fixed(n,2)+' %'],
   ['noise','gap','全立面等效漏声面积',0,1000,5,100,'cm²'],
 ]
 
@@ -36,7 +39,7 @@ function createControls(model) {
     out.htmlFor.add(id)
     out.id = id+'Value'
     const input = document.createElement('input')
-    Object.assign(input,{type:'range',id,min,max,step,defaultValue:id==='fill' ? 100*model.basin.level/model.basin.depth : initial})
+    Object.assign(input,{type:'range',id,min,max,step,defaultValue:initial})
     label.append(out)
     get(group).append(label,input)
   }
@@ -166,22 +169,22 @@ function start(model) {
     text('base',`参照玻璃传热功率 ${fixed(heat.reference/1000,2)} kW。当前方案${comparison}。`)
     value('loss',fixed(sound.effective),'dB')
     text('leak',`开缝面积占比 ${fixed(sound.fraction*100,4)}%，比完好状态损失 ${fixed(Math.max(0,s.reduction-sound.effective))} dB。`)
-    const pool=waterMass(model.basin,s.fill/100)
-    const actual=waterMass(model.basin,model.basin.level/model.basin.depth)
-    value('mass',fixed(pool.mass,0),'kg 水')
-    text('waterSummary',`试算水深 ${fixed(s.fill/100*model.basin.depth,3)} m，体积 ${fixed(pool.volume,2)} m³。`)
-    text('waterHint',`模型水深 ${fixed(model.basin.level,3)} m，约 ${fixed(actual.mass,0)} kg。加至池沿约 ${fixed(waterMass(model.basin,1).mass,0)} kg。此处未评估楼板承载力。`)
+    const shade=tableShade(model,sun)
+    get('gardenHour').value=s.hour
+    text('gardenTime',get('clock').textContent)
+    value('shade',shade===null?'太阳在地平线下':fixed(100*shade),shade===null?'':'% 桌面遮阳')
+    text('shadeHint',shade===null?'请拖动到白天查看棚影。':`太阳高度 ${fixed(sun.altitude)}°。按棚布投影估计，阅读桌有 ${fixed((model.table.hi[0]-model.table.lo[0])*(model.table.hi[2]-model.table.lo[2])*shade,2)} m² 落在阴影内。`)
     record = {
       schema,
       说明:'课程方案初筛。真太阳时、北纬为正、正南向西转为正。风热声试算相互独立。详见 analysis.html 各项假设。',
       试算条件:s,
-      条件单位:{latitude:'°',rotation:'°',hour:'h',distance:'m',height:'m',speed:'m/s',pressure:'ΔCp',windowOpen:'%',kitchenOpen:'%',patioOpen:'%',u:'W/(m²·K)',delta:'K',reduction:'dB @ 500 Hz',gap:'cm²',fill:'%'},
+      条件单位:{latitude:'°',rotation:'°',hour:'h',distance:'m',height:'m',speed:'m/s',pressure:'ΔCp',windowOpen:'%',kitchenOpen:'%',patioOpen:'%',u:'W/(m²·K)',delta:'K',reduction:'dB @ 500 Hz',gap:'cm²'},
       模型几何:{南窗面积_m2:model.area,北侧活动窗面积_m2:model.inlet,中厨门洞面积_m2:model.passage,南侧活动门面积_m2:model.outlet,玻璃规格计数_mm:Object.fromEntries(model.modules),南窗:model.facade},
       结果:{
         太阳高度_deg:sun.altitude,太阳方位_deg:sun.azimuth,
         直射面积_m2:current.lit,立面直射比例:current.fraction,当日等效全照_h:series.equivalent,
         无假设屏障时_h:reference.equivalent,各刻钟中点直射比例:series.values,
-        泡池水量_m3:pool.volume,泡池水质量_kg:pool.mass,风量_m3_s:wind.flow,玻璃传热损失_W:heat.watts,组合隔声量_dB:sound.effective,
+        花园桌面遮阳比例:shade,风量_m3_s:wind.flow,玻璃传热损失_W:heat.watts,组合隔声量_dB:sound.effective,
       }
     }
   }
@@ -218,7 +221,7 @@ function start(model) {
   get('study').hidden=false
 }
 
-fetch('./index.json').then(response=>{
+fetch(window.atriumFiles?.['index.json']??'./index.json').then(response=>{
   if (!response.ok) throw Error('索引读取失败，请检查本地服务。')
   return response.json()
 }).then(index=>start(fromIndex(index))).catch(error=>{

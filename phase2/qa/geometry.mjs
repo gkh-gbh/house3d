@@ -218,12 +218,21 @@ check('花园与家庭书房', () => {
   const setbacks = expectCount(rails,3,'花园三侧栏杆基座').map(p=>p.box.distanceToPoint(corner)).sort((a,b)=>a-b).slice(0,2)
   const walls = bounds(ofType('Library wall'))
   const slab = ofType('Foundation').find(p=>p.center.x < -6).box
-  const bath = single('Cedar plunge')
+  assert(!ofType('Cedar plunge').length&&!parts.some(p=>p.mat==='sea'&&p.box.min.y>3),'花园不应保留池体或积水')
+  const cloth=single('Garden canopy'),table=single('Garden table')
+  const seats=expectCount(ofType('Garden cushion'),3,'花园座椅')
+  const feet=expectCount(ofType('Garden foot'),4,'遮阳棚柱脚')
   assert(walls.min.x>=slab.min.x-epsilon && walls.min.z>=slab.min.z-epsilon && walls.max.z<=slab.max.z,'书房超出一层西翼轮廓')
-  assert(bath.box.min.z>walls.max.z && bath.box.max.z<slab.max.z && bath.box.min.x>slab.min.x && bath.box.max.x<slab.max.x)
-  assert(bath.box.max.z<south.box.min.z && bath.box.min.x>west.box.max.x,'泡池侵入花槽')
-  assert(ofType('Spa step').every(p=>p.box.max.z < bath.box.min.z && p.box.min.z>walls.max.z),'台阶应朝向书房')
-  for(const p of [west,south,bath,...ofType('Spa step')])floorGap(p,floors)
+  for(const p of [west,south,...feet,...expectCount(ofType('Garden leg'),16,'桌椅脚')])floorGap(p,floors)
+  for(const p of ofType('Garden post'))floorGap(p,feet)
+  for(const p of seats)floorGap(p,ofType('Garden frame'))
+  for(const p of [...ofType('Garden cover'),...ofType('Garden saucer')])floorGap(p,[table])
+  for(const p of ofType('Garden cup'))floorGap(p,ofType('Garden saucer'))
+  assert(cloth.box.min.y-3.8>2.5&&cloth.box.min.x<table.box.min.x&&cloth.box.max.x>table.box.max.x)
+  for(const p of [...seats,...feet,table]){
+    assert(p.box.min.x>west.box.max.x&&p.box.max.z<south.box.min.z&&p.box.min.z>walls.max.z)
+    assert(!p.box.intersectsBox(single('Garden table').box)||p===table)
+  }
   assert(Math.min(...setbacks) > .81 && bounds(garden('Soil')).max.y < 4.08)
   const shelves = expectCount(ofType('Library shelf'),24,'书房层板')
   const books = expectCount(ofType('Library book'),180,'书房藏书')
@@ -607,7 +616,7 @@ for (const [label, eyes, targets, types] of surveys) {
 for(const [name,eyes] of [
   ['空中花园',grid([-6.62],[-2.60,-3.20],5.35)],
   ['家庭书房',grid([-6.62],[1.11,-.53],5.35)],
-  ['泡池',grid([-9.49],[-4.9,-5.43],4.88)]
+  ['花园座椅',grid([-9.51],[-4.004,-5.956],4.95)]
 ])check(name+'→主卧坐姿（分区遮蔽）', () => {
   const opaque = parts.filter(p=>p.mat!=='glass')
   const west = ofType('Glazing').filter(p=>Math.abs(p.center.x-6)<.01 && p.center.z>0)

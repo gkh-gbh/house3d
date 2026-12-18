@@ -6,15 +6,17 @@ try {
   assert(await link.isVisible())
   await page.goto(new URL(await link.getAttribute('href'), page.url()).href)
   await page.waitForSelector('#height:enabled')
-  const metrics = () => page.evaluate(() => ['flow','power','loss','impact','mass'].map(id => document.getElementById(id).textContent))
+  const metrics = () => page.evaluate(() => ['flow','power','loss','impact','shade'].map(id => document.getElementById(id).textContent))
   const initial = await metrics()
   assert(initial.every(v => v && !v.includes('NaN')))
   await snap('screening')
-  for(const [id,v] of [['height','40'],['kitchenOpen','0'],['delta','0'],['gap','400'],['fill','60']]){
+  for(const [id,v] of [['height','40'],['kitchenOpen','0'],['delta','0'],['gap','400'],['gardenHour','0']]){
     await page.locator('#'+id).fill(v)
   }
-  await page.waitForFunction(initial=>['flow','power','loss','impact','mass'].every((id,i)=>document.getElementById(id).textContent!==initial[i]),initial,{timeout:6500})
+  await page.waitForFunction(initial=>['flow','power','loss','impact','shade'].every((id,i)=>document.getElementById(id).textContent!==initial[i]),initial,{timeout:6500})
   const updated = await metrics()
+  assert.match(updated[4],/地平线下/)
+  assert.equal(await page.inputValue('#hour'),'0')
   const pending = page.waitForEvent('download')
   await page.click('#download')
   const download = await pending

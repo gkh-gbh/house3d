@@ -9,7 +9,7 @@ const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const clamp=T.MathUtils.clamp
 export async function actorSystem(scene,blockers,notify,items,openingAhead){
  const nav=plan(blockers)
- const glb=await new GLTFLoader().loadAsync('./Jett.glb')
+ const glb=await new GLTFLoader().loadAsync(window.atriumFiles?.['Jett.glb']??'./Jett.glb')
  const man=glb.scene
  man.visible=false;scene.add(man)
  clearPillow(items)
@@ -21,12 +21,22 @@ export async function actorSystem(scene,blockers,notify,items,openingAhead){
  const figure=resident(original.skeleton)
  man.add(figure)
  const toggle=document.querySelector('#jettToggle')
+ const dress=document.querySelector('#dress')
+ function setNatural(on){
+  figure.userData.dress(on)
+  dress.setAttribute('aria-pressed',String(on))
+  dress.textContent=on?'白模':'着色'
+  dress.title=on?'切换到白模住户':'显示住户的肤色、五官与日常服饰'
+ }
+ dress.onclick=()=>setNatural(dress.getAttribute('aria-pressed')!=='true')
+ setNatural(new URLSearchParams(location.search).has('demo'))
  function setJett(on){
   for(const mesh of costume)mesh.visible=on
   figure.visible=!on
+  dress.hidden=on
   shoes(on?original:figure)
   toggle.setAttribute('aria-checked',String(on))
-  toggle.title=on?'关闭彩蛋，恢复白模住户':'开启彩蛋，使用 Jett'
+  toggle.title=on?'关闭彩蛋，恢复住户':'开启彩蛋，使用 Jett'
  }
  toggle.onclick=()=>setJett(figure.visible)
  setJett(false)
@@ -117,6 +127,6 @@ export async function actorSystem(scene,blockers,notify,items,openingAhead){
   }
   return state
  }
- return {man,state,nav,tick,go,set,stop,legs,hips,head,reset,setJett,
+ return {man,state,nav,tick,go,set,stop,legs,hips,head,reset,setJett,setNatural,
   get body(){return figure.visible?figure:original}}
 }

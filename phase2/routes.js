@@ -34,12 +34,12 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 // Keep a small margin around both thresholds for interrupted trips.
 const inChildRoom=([x,z])=>(x< -8.46&&z>.88)||(x< -5.8&&z>4.14)
 // Include open panels and handles when rounding the lobby corners or
-// turning south from the upper double door into the study.
+// turning into the study or approaching the cinema from the gym.
 // The additional 30 mm allowance is for the guided path, not physical walls.
 export function lobbyObstacles(meta){
  const leaves=[]
  for(const [,name,,,id,[a,y,b],[c,h,d]] of Object.values(meta.groups).flat()){
-  if(!lobbyDoors.has(id)&&id!=='DOOR.03'&&id!=='DOOR.04')continue
+  if(!lobbyDoors.has(id)&&id!=='DOOR.08'&&id!=='DOOR.03'&&id!=='DOOR.04')continue
   const box=swungBounds(id,meta.devices[id].position,{a,b,c,d})
   leaves.push({name,lo:{x:box.a-.03,y,z:box.b-.03},hi:{x:box.c+.03,y:h,z:box.d+.03}})
  }
@@ -148,5 +148,5 @@ export function solid(p){
  const n=p.name.split('.')[0]
  // Furniture and finishes omitted by the earlier room-only filter matter at shoulder height.
  if (n==='Column' && (p.hi.x-p.lo.x>.3 || p.hi.z-p.lo.z>.3)) return true
- return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Footboard.*|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Counter|Library .*|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Spa step|Spa post|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
+ return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Footboard.*|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Counter|Library .*|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Garden .*|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
 }

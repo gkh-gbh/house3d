@@ -5,7 +5,7 @@ const glass = new Set(['Pane', 'Clerestory', 'Glazing', 'Library glazing'])
 const structure = new Set([
   'Wall', 'Jamb', 'Mullion', 'Rail', 'Transom', 'Stile', 'Sill', 'Lintel',
   'Header', 'Soffit', 'Ivory cornice', 'Bronze reveal', 'Travertine pier',
-  'Sun blade', 'Library wall', 'Library frame', 'West column', 'Head track'
+  'Sun blade', 'Library wall', 'Library frame', 'West column', 'Head track', 'Garden canopy', 'Garden post', 'Garden beam'
 ])
 
 export function fromIndex(index) {
@@ -33,14 +33,12 @@ export function fromIndex(index) {
     const dimension = [p.width, p.height].map(v => Math.round(v * 1000)).join(' × ')
     modules.set(dimension, (modules.get(dimension) || 0) + 1)
   }
-  const spa = parts.find(p => p.type === 'Cedar plunge')
-  const water = parts.find(p => p.material === 'sea' && p.lo[1] > 3.8)
-  if (!spa || !water) throw Error('泡池构件缺失')
-  // Inner profile and base thickness are defined by the B7 mesh in model/build.py.
-  const basin = { base:1.132, rim:1.172, depth:spa.height-.14, level:water.hi[1]-spa.lo[1]-.14 }
+  const canopy = parts.find(p=>p.type==='Garden canopy')
+  const table = parts.find(p=>p.type==='Garden table')
+  if(!canopy||!table)throw Error('未找到花园遮阳棚或阅读桌')
   const area = list => list.reduce((a,p) => a + p.area, 0)
   return {
-    facade, front, obstacles, modules, panes, basin,
+    facade, front, obstacles, modules, panes, canopy, table,
     area: area(facade), totalGlass: area(panes),
     inlet: area(inlets), outlet: area(outlets), passage,
   }
@@ -157,11 +155,15 @@ export function transmission(area, {reduction, gap}) {
   return {effective: -10 * Math.log10(coefficient), fraction}
 }
 
-// Approximate the 64-sided pool as a circular frustum. The result is water
-// mass alone, with no assumptions about the load path or floor capacity.
-export function waterMass(basin, fraction) {
-  if (!(fraction >= 0 && fraction <= 1)) throw new RangeError('水位应在 0 到 1 之间')
-  const r = basin.base, R = r + fraction*(basin.rim - r)
-  const volume = Math.PI * fraction * basin.depth * (r*r+r*R+R*R) / 3
-  return {volume, mass:volume*1000}
+// Intersect the projected fabric rectangle with the tabletop, in model axes.
+// Treat the shallow folds as a single horizontal opaque sheet at mid-height.
+export function tableShade({canopy,table}, sun) {
+  if(sun.y<=1e-8)return null
+  const scale=((canopy.hi[1]+canopy.lo[1])/2-table.hi[1])/sun.y
+  function fraction(i,offset){
+    const a=Math.max(table.lo[i],canopy.lo[i]-offset)
+    const b=Math.min(table.hi[i],canopy.hi[i]-offset)
+    return Math.max(0,b-a)/(table.hi[i]-table.lo[i])
+  }
+  return fraction(0,scale*sun.x)*fraction(2,scale*sun.z)
 }

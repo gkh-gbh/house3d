@@ -2,7 +2,7 @@ import * as T from 'three'
 import {bed} from './bed.js'
 import {places} from './routes.js'
 const V=(...a)=>new T.Vector3(...a)
-export function follow(actor,colliders,camera,keys,ui){
+export function follow(actor,colliders,camera,keys,ui,doors){
  const s=actor.state,head=actor.head
  let portrait=false,azimuth=0,elevation=0,range=.94
  function closeup(on){
@@ -10,6 +10,20 @@ export function follow(actor,colliders,camera,keys,ui){
   if(on&&s.route.length)actor.stop()
  }
  const solids=colliders.filter(o=>o.mat!=='glass').map(o=>new T.Box3(o.lo,o.hi).clone().expandByScalar(.115))
+ // The pedestrian can pass through a doorway, but the follow camera must
+ // stay on the resident's side of the rotating opaque leaf. Index in hinge
+ // coordinates so a partly open door does not block the whole opening.
+ const panels=[]
+ for(const door of doors.values()){
+  const box=new T.Box3()
+  for(const mesh of door.children)for(const p of mesh.userData.parts){
+   if(/^(Pivot|Veneer|Pull)\b/.test(p.name))box.expandByPoint(p.lo).expandByPoint(p.hi)
+  }
+  if(!box.isEmpty()){
+   box.translate(door.userData.closed.clone().negate()).expandByScalar(.09)
+   panels.push({door,box,inverse:new T.Matrix4(),local:new T.Ray()})
+  }
+ }
  const ray=new T.Ray(),hit=V(),focus=V(),ahead=V()
  let angle=0,pitch=.23,radius=3.32,manual=false,reset=true,offset=0
  function enter(){
@@ -52,6 +66,11 @@ export function follow(actor,colliders,camera,keys,ui){
    ui(s,portrait);return
   }
   const viewPitch=portrait?elevation:!manual&&s.status==='下楼'?.61:!manual&&s.status==='上楼'?.1:pitch
+  for(const {door,inverse,local} of panels){
+   door.updateMatrix()
+   inverse.copy(door.matrix).invert()
+   local.origin.copy(focus).applyMatrix4(inverse)
+  }
   function free(r){
    ahead.set(Math.sin(r)*Math.cos(viewPitch),Math.sin(viewPitch),Math.cos(r)*Math.cos(viewPitch))
    ray.set(focus,ahead)
@@ -59,6 +78,11 @@ export function follow(actor,colliders,camera,keys,ui){
    for(const box of solids){
     if(box.containsPoint(focus))continue
     if(ray.intersectBox(box,hit))dist=Math.min(dist,hit.distanceTo(focus))
+   }
+   for(const {box,inverse,local} of panels){
+    if(box.distanceToPoint(local.origin)>dist||box.containsPoint(local.origin))continue
+    local.direction.copy(ahead).transformDirection(inverse)
+    if(local.intersectBox(box,hit))dist=Math.min(dist,hit.distanceTo(local.origin))
    }
    if(ahead.y>.01)dist=Math.min(dist,((s.h<.1?3.239:7.022)-focus.y)/ahead.y)
    return Math.max(.43,dist-.046)

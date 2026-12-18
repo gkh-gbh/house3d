@@ -53,11 +53,19 @@ console.log('Analysis checks passed', {
   flow_m3s:v.flow
 })
 
-const {waterMass}=await import('../analysis-model.js')
-near(waterMass(villa.basin,0).mass,0)
-const full=waterMass(villa.basin,1)
-assert(villa.basin.level>0 && villa.basin.level<villa.basin.depth)
-assert(waterMass(villa.basin,.5).volume<full.volume*.5)
-assert(full.mass>2600 && full.mass<2900)
-assert.throws(()=>waterMass(villa.basin,1.05))
-console.log('Model pool and full pool, water only (kg)',waterMass(villa.basin,villa.basin.level/villa.basin.depth).mass, full.mass)
+const {tableShade}=await import('../analysis-model.js')
+near(tableShade(villa,{x:0,y:1,z:0}),1)
+near(tableShade(villa,{x:1,y:.1,z:0}),0)
+assert.equal(tableShade(villa,{x:0,y:-1,z:0}),null)
+const half=(villa.canopy.hi[0]+villa.canopy.lo[0])*.5
+const sunX=(villa.canopy.hi[0]-half)/((villa.canopy.lo[1]+villa.canopy.hi[1])/2-villa.table.hi[1])
+near(tableShade(villa,{x:sunX,y:1,z:0}),.5)
+console.log('Reading table canopy projection passed')
+const {sample}=await import('../floor-map.js')
+for(let h=0;h<24;h++){
+ const rooms=sample(h)
+ assert.equal(rooms.reduce((s,r)=>s+r.activity,0),3*(h+1))
+ assert.equal(rooms.reduce((s,r)=>s+r.crowd,0),3)
+ assert(rooms.every(r=>[r.temp,r.rh,r.pm].every(Number.isFinite)))
+}
+console.log('Daily occupancy 72 person-hours passed')

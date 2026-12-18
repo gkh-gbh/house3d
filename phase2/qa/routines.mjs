@@ -1,4 +1,5 @@
 import {page,errors,close,snap} from './open.mjs'
+import {Box3,Ray,Vector3} from 'three'
 import {bed} from '../bed.js'
 import {places} from '../routes.js'
 import {air,grid} from '../simulation.js'
@@ -56,5 +57,33 @@ try {
  await page.click('#person')
  const pos=await page.evaluate(()=>[tour.actor.state.x,tour.actor.state.z])
  assert.deepEqual(pos,[1.79,2.91])
+ // From the entrance, changing to movie mode used to put the camera
+ // behind the open gym door. Test the entire segment to the resident,
+ // both at the threshold and when the door swings shut behind them.
+ const trace=await page.evaluate(()=>{
+  const {doors,actor,lab,camera,items}=tour
+  document.querySelector('#lab').click()
+  document.querySelector('[data-tab="smart"]').click()
+  document.querySelector('[data-do="routine3"]').click()
+  const leaf=items.find(o=>o.id==='DOOR.08'&&o.name.startsWith('Pivot'))
+  const door=doors.get(leaf.id),frames=[]
+  for(let i=0;i<330;i++){
+   lab.update(1/30);tour.updateDoors(1/30);door.updateMatrixWorld()
+   const local=p=>door.worldToLocal(p).add(door.userData.closed).toArray()
+   const target=actor.man.position.clone()
+   target.y=actor.state.h+.911-actor.state.sit*.207
+   frames.push([local(camera.position.clone()),local(target)])
+  }
+  return {frames,lo:leaf.lo.toArray(),hi:leaf.hi.toArray(),seated:actor.state.sit}
+ })
+ assert(trace.seated>.99)
+ const panel=new Box3(new Vector3(...trace.lo),new Vector3(...trace.hi))
+ for(const [i,[p,q]] of trace.frames.entries()){
+  const a=new Vector3(...p),b=new Vector3(...q)
+  assert(panel.distanceToPoint(b)>.2,'D08 hit the resident at frame '+i)
+  const hit=new Ray(a,b.clone().sub(a).normalize()).intersectBox(panel,new Vector3())
+  assert(!hit||hit.distanceTo(a)>b.distanceTo(a),'D08 blocked the resident at frame '+i)
+ }
+ console.log('cinema follow camera PASS',trace.frames.length)
  assert.deepEqual(errors,[])
 }finally{await close()}

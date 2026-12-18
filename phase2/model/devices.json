@@ -207,9 +207,9 @@
     ],
     "parts": [
       "Smoke detector",
+      "Column.129",
       "Column.130",
-      "Column.131",
-      "Column.132"
+      "Column.131"
     ]
   },
   "SAFE.SMOKE.2": {
@@ -222,9 +222,9 @@
     ],
     "parts": [
       "Smoke detector.001",
+      "Column.132",
       "Column.133",
-      "Column.134",
-      "Column.135"
+      "Column.134"
     ]
   },
   "SAFE.SMOKE.3": {
@@ -237,9 +237,9 @@
     ],
     "parts": [
       "Smoke detector.002",
+      "Column.135",
       "Column.136",
-      "Column.137",
-      "Column.138"
+      "Column.137"
     ]
   },
   "SAFE.SMOKE.4": {
@@ -252,9 +252,9 @@
     ],
     "parts": [
       "Smoke detector.003",
+      "Column.138",
       "Column.139",
-      "Column.140",
-      "Column.141"
+      "Column.140"
     ]
   },
   "SAFE.SMOKE.5": {
@@ -267,9 +267,9 @@
     ],
     "parts": [
       "Smoke detector.004",
+      "Column.141",
       "Column.142",
-      "Column.143",
-      "Column.144"
+      "Column.143"
     ]
   },
   "SAFE.SMOKE.6": {
@@ -282,9 +282,9 @@
     ],
     "parts": [
       "Smoke detector.005",
+      "Column.144",
       "Column.145",
-      "Column.146",
-      "Column.147"
+      "Column.146"
     ]
   },
   "SMART.PIR.1": {
@@ -296,7 +296,7 @@
       3.4
     ],
     "parts": [
-      "Column.148",
+      "Column.147",
       "Lens"
     ]
   },
@@ -309,7 +309,7 @@
       3.4
     ],
     "parts": [
-      "Column.149",
+      "Column.148",
       "Lens.001"
     ]
   },
@@ -322,7 +322,7 @@
       3.4
     ],
     "parts": [
-      "Column.150",
+      "Column.149",
       "Lens.002"
     ]
   },
@@ -335,7 +335,7 @@
       7.2
     ],
     "parts": [
-      "Column.151",
+      "Column.150",
       "Lens.003"
     ]
   },
@@ -348,7 +348,7 @@
       7.2
     ],
     "parts": [
-      "Column.152",
+      "Column.151",
       "Lens.004"
     ]
   },
@@ -558,10 +558,10 @@
       "Exit casing",
       "Exit plate",
       "Arrow",
-      "Stem.181",
+      "Stem.180",
       "Button.012",
       "Button.013",
-      "Stem.182",
+      "Stem.181",
       "Button.014",
       "Button.015",
       "Exit icon",
@@ -577,15 +577,15 @@
       0
     ],
     "parts": [
-      "Column.153",
+      "Column.152",
       "Cylinder",
+      "Column.153",
       "Column.154",
-      "Column.155",
       "Lever.001",
       "Button.016",
+      "Stem.182",
       "Stem.183",
-      "Stem.184",
-      "Stem.185"
+      "Stem.184"
     ]
   },
   "SAFE.EXT.2": {
@@ -597,15 +597,15 @@
       3.8
     ],
     "parts": [
-      "Column.156",
+      "Column.155",
       "Cylinder.001",
+      "Column.156",
       "Column.157",
-      "Column.158",
       "Lever.002",
       "Button.017",
+      "Stem.185",
       "Stem.186",
-      "Stem.187",
-      "Stem.188"
+      "Stem.187"
     ]
   },
   "SAFE.EXT.3": {
@@ -617,15 +617,15 @@
       0
     ],
     "parts": [
-      "Column.159",
+      "Column.158",
       "Cylinder.002",
+      "Column.159",
       "Column.160",
-      "Column.161",
       "Lever.003",
       "Button.018",
+      "Stem.188",
       "Stem.189",
-      "Stem.190",
-      "Stem.191"
+      "Stem.190"
     ]
   },
   "SAFE.GAS": {
@@ -637,8 +637,8 @@
       1.287
     ],
     "parts": [
+      "Stem.191",
       "Stem.192",
-      "Stem.193",
       "Button.019",
       "Shutoff"
     ]
@@ -698,8 +698,8 @@
       "Stair glass.019",
       "Stair glass.020",
       "Stair glass.021",
-      "Stem.194",
-      "Stem.195"
+      "Stem.193",
+      "Stem.194"
     ]
   },
   "SAFE.BATH.1": {
@@ -711,11 +711,11 @@
       0.012
     ],
     "parts": [
+      "Stem.195",
       "Stem.196",
       "Stem.197",
       "Stem.198",
       "Stem.199",
-      "Stem.200",
       "Seat hinge",
       "Seat hinge.001",
       "Teak seat",
@@ -734,11 +734,11 @@
       3.812
     ],
     "parts": [
+      "Stem.200",
       "Stem.201",
       "Stem.202",
       "Stem.203",
       "Stem.204",
-      "Stem.205",
       "Seat hinge.002",
       "Seat hinge.003",
       "Teak seat.005",
@@ -788,14 +788,14 @@
       "Vent.002",
       "Vent.003",
       "Vent.004",
+      "Stem.205",
       "Stem.206",
       "Stem.207",
       "Stem.208",
       "Stem.209",
       "Stem.210",
       "Stem.211",
-      "Stem.212",
-      "Stem.213"
+      "Stem.212"
     ]
   },
   "GREEN.RAIN": {
@@ -807,17 +807,17 @@
       -0.65
     ],
     "parts": [
-      "Column.162",
+      "Column.161",
       "Cistern",
+      "Halo.007",
+      "Halo.008",
+      "Halo.009",
       "Halo.010",
-      "Halo.011",
-      "Halo.012",
-      "Halo.013",
-      "Column.163",
+      "Column.162",
+      "Stem.213",
       "Stem.214",
       "Stem.215",
       "Stem.216",
-      "Stem.217",
       "Gutter",
       "Button.020",
       "Tap"
@@ -855,9 +855,9 @@
     "parts": [
       "Laundry",
       "Walnut shelf",
+      "Column.163",
       "Column.164",
       "Column.165",
-      "Column.166",
       "Laundry controls",
       "Folded towel",
       "Folded towel.001",

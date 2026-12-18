@@ -1,3 +1,5 @@
+import {floorMap} from './floor-map.js'
+import './floor-map.css'
 import {cinema} from './cinema.js'
 import {doorSign,ease,lobbyDoors,slideOffset,ventAngle} from './motion.js'
 import './edition.css'
@@ -21,7 +23,7 @@ const views=[
  ['儿童卧室','一层',[-11.49,1.63,7.33],[-10.35,1.23,2.9],69],
  ['家庭影院','一层',[6.53,1.66,7.24],[10.58,1.28,1.06],60],
  ['主人套房','二层',[7.98,5.36,5.38],[11.58,4.98,2.35],65],
- ['空中花园','二层',[-6.98,5.43,2.19],[-9.71,4.69,5.39],76],
+ ['空中花园','二层',[-6.67,5.39,5.47],[-9.56,4.95,4.53],76],
  ['池畔露台','户外',[5.21,1.27,18.61],[-1.49,3.17,4.75],59],
  ['衣帽间','二层',[7.98,5.43,-.72],[8.86,5.12,-3.37],72],
  ['主卫干区','二层',[11.65,5.43,-.76],[10.05,5.01,-2.28],74],
@@ -45,6 +47,7 @@ const orbit=new OrbitControls(camera,canvas)
 orbit.enableDamping=false;orbit.minDistance=.36;orbit.maxDistance=64;orbit.maxPolarAngle=Math.PI*.492
 const keys=new Set(),ray=new T.Raycaster(),pointer=new T.Vector2()
 let mode='orbit',floor=1,index=0,dusk=true,selected=null,drag=null,yaw=0,pitch=0,foot=0,tween,ready=false,last=0,dirty=true,toast,colliders=[],stairMode=false
+const showMap=floorMap(camera,()=>dirty=true)
 const cutHeight=()=>Number($('#height').value)+(floor===1?0:3.8)
 function notice(msg){clearTimeout(toast);$('#notice').textContent=msg;$('#notice').hidden=false;toast=setTimeout(()=>$('#notice').hidden=true,2500)}
 const kitchen=kitchenControls(scene,doors,notice)
@@ -81,6 +84,7 @@ function roomNav(){
  kitchen.show(group===roomGroups[2])
 }
 function ui(){
+ if(mode!=='cut')showMap(0)
  roomNav()
  for(const b of document.querySelectorAll('#modes button'))b.classList.toggle('active',b.id===mode)
  $('#people').hidden=mode!=='person';$('footer').hidden=['person','lab'].includes(mode);$('#suiteNav').hidden=mode!=='walk'||![5,8,9,10].includes(index)||stairMode;$('#stairs').hidden=mode!=='walk'||!$('#suiteNav').hidden;$('#floor').hidden=mode!=='cut'
@@ -269,8 +273,8 @@ for(const b of document.querySelectorAll('[data-code]')){
  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
 }
 const category={Access:'通行设施',Safety:'安全设施',Comfort:'舒适环境',Smart:'智慧家居',Green:'绿色能源',Home:'生活家电'}
-const rooms={A0:'一层地面',A1:'建筑围护',A2:'楼梯',A3:'会客厅',A4:'中式热厨',A5:'餐厅',A6:'壁炉',A7:'儿童卧室与书房',A8:'次卧',A9:'书房',AA:'共用客卫',AB:'影音室',AC:'健身房',B0:'二层连廊',B1:'二层围护',B2:'主人套房',B3:'衣帽间',B4:'主卫',B5:'空中花园',B6:'家庭书房阅读角',B7:'露天泡池',B8:'卧室陈设',B9:'家庭书房',C:'屋顶',D:'吊灯',E:'景观',F:'庭院泳池',Home:'生活陈设',Site:'入户坡道'}
-const labels={'Library bookcase':'整墙书柜','Library bench':'南窗长座','Library book':'藏书','Library table':'家庭共读桌','Library glazing':'书房玻璃','Library wall':'书房墙体','Library pendant':'共读桌吊灯','Library chair':'阅读椅','Library shelf':'书架层板','Library writing pad':'书写垫','Library seat':'窗边坐垫',Wall:'墙体',Pane:'落地玻璃',Glazing:'窗玻璃',Mullion:'窗框',Limestone:'石材地面',Foundation:'基础',Screen:'影院屏幕',Table:'餐桌',Counter:'厨房操作台',Footboard:'软包床尾板',Duvet:'床品',Carpet:'地毯',Pillow:'枕头','Child bed':'儿童床','Child wardrobe':'滑门衣柜','Child bookcase':'靠墙书柜','Child desk':'儿童书桌','Child chair':'学习椅','Child quilt':'儿童床','Child rug':'游戏地毯',Speaker:'壁挂音响','Kitchen glass':'中厨固定玻璃',Hob:'双眼灶','Wet sink':'厨房水槽',Soffit:'木饰面檐底','Ivory cornice':'浅色檐口',Daybed:'休闲沙发',Upholstery:'沙发座垫',Cushion:'靠垫',Crown:'景观树',Deck:'木平台',Ipe:'露台木地板','Cedar plunge':'花园木泡池','Spa step':'泡池踏步','Spa post':'泡池扶手立柱','Garden bed':'花槽',Balustrade:'护栏',Parasol:'遮阳伞',Clerestory:'高窗',Slate:'电视屏幕',Cabinet:'橱柜',Bath:'浴缸'}
+const rooms={A0:'一层地面',A1:'建筑围护',A2:'楼梯',A3:'会客厅',A4:'中式热厨',A5:'餐厅',A6:'壁炉',A7:'儿童卧室与书房',A8:'次卧',A9:'书房',AA:'共用客卫',AB:'影音室',AC:'健身房',B0:'二层连廊',B1:'二层围护',B2:'主人套房',B3:'衣帽间',B4:'主卫',B5:'空中花园',B6:'家庭书房阅读角',B7:'花园阅读区',B8:'卧室陈设',B9:'家庭书房',C:'屋顶',D:'吊灯',E:'景观',F:'庭院泳池',Home:'生活陈设',Site:'入户坡道'}
+const labels={'Library bookcase':'整墙书柜','Library bench':'南窗长座','Library book':'藏书','Library table':'家庭共读桌','Library glazing':'书房玻璃','Library wall':'书房墙体','Library pendant':'共读桌吊灯','Library chair':'阅读椅','Library shelf':'书架层板','Library writing pad':'书写垫','Library seat':'窗边坐垫',Wall:'墙体',Pane:'落地玻璃',Glazing:'窗玻璃',Mullion:'窗框',Limestone:'石材地面',Foundation:'基础',Screen:'影院屏幕',Table:'餐桌',Counter:'厨房操作台',Footboard:'软包床尾板',Duvet:'床品',Carpet:'地毯',Pillow:'枕头','Child bed':'儿童床','Child wardrobe':'滑门衣柜','Child bookcase':'靠墙书柜','Child desk':'儿童书桌','Child chair':'学习椅','Child quilt':'儿童床','Child rug':'游戏地毯',Speaker:'壁挂音响','Kitchen glass':'中厨固定玻璃',Hob:'双眼灶','Wet sink':'厨房水槽',Soffit:'木饰面檐底','Ivory cornice':'浅色檐口',Daybed:'休闲沙发',Upholstery:'沙发座垫',Cushion:'靠垫',Crown:'景观树',Deck:'木平台',Ipe:'露台木地板','Garden canopy':'织物遮阳棚','Garden post':'遮阳棚木柱','Garden beam':'遮阳棚横梁','Garden batten':'遮阳棚木条','Garden table':'花园阅读桌','Garden cushion':'户外休闲椅','Garden pillow':'休闲椅靠垫','Garden arm':'休闲椅扶手','Garden pages':'展开的书页','Garden cup':'茶杯','Garden bed':'花槽',Balustrade:'护栏',Parasol:'遮阳伞',Clerestory:'高窗',Slate:'电视屏幕',Cabinet:'橱柜',Bath:'浴缸'}
 let highlight
 const tint=new T.MeshBasicMaterial({color:0xffc478,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
 function pick(e){
@@ -441,7 +445,7 @@ function updateDoors(dt){
   // visitor, so allow a full stroke before a runner reaches either handle.
   const near=entry?upstairs&&Math.abs(visitor.x-origin.x)<2.48&&Math.abs(visitor.z+4.355)<1.94:vent?false:portal
    ? (personActive?actor.state.h<1:mode==='walk'&&foot<1)&&approachingDoor(portal,d.userData.open)
-   : personActive?origin.distanceTo(actor.man.position)<1.982:mode==='walk'&&origin.distanceTo(camera.position)<2.46
+   : personActive?origin.distanceTo(actor.man.position)<(key==='DOOR.08'&&visitor.fast?3.1:1.982):mode==='walk'&&origin.distanceTo(camera.position)<2.46
   if(!near&&d.userData.near)d.userData.manual=undefined
   d.userData.near=near
   let wanted=Number(d.userData.manual??near)
@@ -491,22 +495,24 @@ function tick(t){
  }
  if(dirty||mode!=='cut'&&t-prevFrame>=32){
   draw(t);prevFrame=t;dirty=false
+  if(mode==='cut')showMap(floor)
  }
 }
 async function start(){
  await load();prepare()
  actor=await actorSystem(scene,colliders.concat(lobbyObstacles(meta)),notice,items,openingAhead)
- person=follow(actor,colliders,camera,keys,status);lab=systems({actor,person,orbit,keys,notice});view(0,null,false);draw(0)
+ person=follow(actor,colliders,camera,keys,status,doors);lab=systems({actor,person,orbit,keys,notice});view(0,null,false);draw(0)
  ready=true;$('#loading').hidden=true
  const openLink=()=>{
   const k=location.hash.slice(1)
   if(k==='tour')watch()
   else if(k==='sleep'){enterLab('smart');$('#instrument [data-do=routine2]').click()}
   else if(['safe','comfort','green','smart'].includes(k))enterLab(k)
-  else if(k==='resident'||k==='jett'||k==='vita'){
+  else if(k==='resident'||k==='human'||k==='jett'||k==='vita'){
+   if(k==='human')actor.setNatural(true)
    actor.setJett(k==='jett')
    $('#person').click()
-   if(k!=='resident')person.closeup(true)
+   if(k==='jett'||k==='vita')person.closeup(true)
   }
   else if(k==='ground') {floor=1;view(20,'cut',false)}
   else if(k==='plan') {floor=2;view(5,'cut',false)}

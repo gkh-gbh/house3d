@@ -220,7 +220,7 @@ function prepareCurtain(group){
  }
 }
 export async function load(){
- const [glb,info]=await Promise.all([new GLTFLoader().loadAsync('./villa.glb'),fetch('./index.json').then(x=>x.json())])
+ const [glb,info]=await Promise.all([new GLTFLoader().loadAsync(window.atriumFiles?.['villa.glb']??'./villa.glb'),fetch(window.atriumFiles?.['index.json']??'./index.json').then(x=>x.json())])
  meta=info
  for(const mesh of [...glb.scene.children]){
   const [layer,type]=mesh.name.split('_'),geo=mesh.geometry

@@ -2,6 +2,7 @@ qa/*.jpg
 qa/*.png
 qa/*.mp4
 qa/result.json
+qa/course.json
 *.blend[0-9]*
 __pycache__/
 model/Atrium-03.blend

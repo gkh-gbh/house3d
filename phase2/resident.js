@@ -4,15 +4,41 @@ import * as T from 'three'
 // One indexed mesh uses the same joints as the optional costume. No skin,
 // clothes or textures are sampled from the costume.
 export function resident(skeleton){
- const position=[],color=[],joints=[],weights=[],faces=[]
+ const position=[],color=[],natural=[],joints=[],weights=[],faces=[]
  const V=(...p)=>new T.Vector3(...p)
  const ids=new Map(skeleton.bones.map((b,i)=>[b.name,i]))
  const joint=name=>V().setFromMatrixPosition(skeleton.boneInverses[ids.get(name)].clone().invert()).multiplyScalar(1000)
  const porcelain=0xf0eeea, cotton=0xffffff, stone=0xd3d8d9, edge=0xbcc6c8
- const paint=new T.Color()
+ // Keep both palettes on the same vertices, so toggling does not reset a pose.
+ const paint=new T.Color(),hair=new T.Color(),pigment=new T.Color()
+ function dressed(p,c,joint){
+  if(c===cotton)return p.y<200?0xfaf5ec:0x236d6a
+  if(c===stone)return p.y>=995?0x164746:0x3a4455
+  if(c===edge)return 0x756d61
+  if(joint.includes('Foot'))return 0xe4dbc8
+  if(c===porcelain)return 0xd99a77
+  if(joint!=='Head')return c
+  if(c===hair)return pigment.set(0x342622).multiplyScalar(.94+.09*Math.cos(p.x*.36))
+  const x=Math.abs(p.x),y=p.y
+  const brow=1571+4*bump(x-31,13)
+  const dy=y-brow+3,dx=x-31
+  const arch=Math.abs(y-brow-11+dx*dx*.012)
+  const browWeight=bump(arch,2.05)*bump(dx,17)
+  if(browWeight>.015)return pigment.set(0xd99a77).lerp(browTone,Math.min(1,browWeight*1.78))
+  const rim=(dx/13)**2+(dy/4.6)**2
+  if(rim<=1.35){
+   if(rim>1)return 0x875338
+   if((dx-1.6)**2+(dy-1.8)**2<1.7)return 0xfef7db
+   return dx*dx+dy*dy<23?0x382921:0xe5cbb6
+  }
+  const lips=bump(x,21)*bump(y-1514-.003*x*x,5)
+  return pigment.set(0xd99a77).lerp(lipTone,lips).multiplyScalar(c.r/.87)
+ }
+ const lipTone=new T.Color(0xb55c50),browTone=new T.Color(0x442f27)
  function vertex(p,c,[a,b=a,t=0]){
   position.push(p.x/1000,p.y/1000,p.z/1000)
   paint.set(c).toArray(color,color.length)
+  pigment.set(dressed(p,c,a)).toArray(natural,natural.length)
   joints.push(ids.get(a),ids.get(b),0,0)
   weights.push(1-t,t,0,0)
  }
@@ -71,7 +97,7 @@ export function resident(skeleton){
  form([[1350,-4,64,61,chest],[1410,-4,57,55,chest],[1432,-4,52,50,['Spine4','Neck',.55]],
   [1476,0,47,48,neck],[1522,8,48,49,['Neck','Head',.65]]],porcelain)
 
- // A softly sculpted face without painted features.
+ // Keep the sculpted eyelids and mouth readable in either palette.
  const bump=(x,d)=>Math.exp(-(x*x)/(d*d))
  const profile=[
   [1470,68,20,22],[1475,60,33,39],[1486,42,49,60],[1499,26,60,77],
@@ -82,7 +108,7 @@ export function resident(skeleton){
  ]
  const section=new T.CubicInterpolant(profile.map(row=>row[0]),profile.flatMap(row=>row.slice(1)),3)
  const face=[]
- for(let y=1470;y<=1695;y+=1.5)face.push([y,...section.evaluate(y),head])
+ for(let y=1470;y<=1695;y+=1.25)face.push([y,...section.evaluate(y),head])
  form(face,porcelain,(p,u,v)=>{
   if(v<=0)return
   const x=Math.abs(p.x),y=p.y
@@ -95,7 +121,7 @@ export function resident(skeleton){
   p.z+=lips*(3*bump(mouth+4,2.8)+4*bump(mouth-3,3.2)-2*bump(mouth,1.9))
   const shading=1-.22*socket-.58*eye*bump(lid+1,2.2)-.36*lips*bump(mouth,1.9)-.28*bump(x,13)*bump(y-1532,3)
   return paint.set(porcelain).multiplyScalar(shading)
- },96)
+ },192)
  for(const s of [-1,1]){
   form([[1534,-1,3,4,head],[1544,-3,8,12,head],[1565,-6,10,17,head],[1587,-6,8,15,head],[1593,-6,3,6,head]],
    porcelain,p=>{p.x+=s*(73+(p.y-1560)*.13)},14)
@@ -110,7 +136,7 @@ export function resident(skeleton){
    const ripple=Math.sin(16*a+5*t)
    const shape=r*(1+.018*ripple)
    return [V(u*w*shape+9*t,y+20*t*(1-t*t*.32),z+v*d*shape-5*t),head,
-    paint.set(stone).multiplyScalar(.91+.05*ripple)]
+    hair.set(stone).multiplyScalar(.91+.05*ripple)]
   },80)
 
  for(const side of ['L_','R_']){
@@ -192,7 +218,8 @@ export function resident(skeleton){
  }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
- geometry.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ const plain=new T.Float32BufferAttribute(color,3),dressedColors=new T.Float32BufferAttribute(natural,3)
+ geometry.setAttribute('color',plain)
  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4))
  geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
  geometry.setIndex(faces)
@@ -200,6 +227,7 @@ export function resident(skeleton){
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
  const mesh=new T.SkinnedMesh(geometry,material)
  mesh.name='Resident'
+ mesh.userData.dress=on=>geometry.setAttribute('color',on?dressedColors:plain)
  mesh.receiveShadow=true
  mesh.frustumCulled=false
  mesh.bind(skeleton,new T.Matrix4())

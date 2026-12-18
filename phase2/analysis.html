@@ -97,15 +97,15 @@
           </details>
         </section>
       </div>
-      <section class="bath-study bill">
-        <div><h2><b>05</b>空中花园泡池</h2>
-          <p>根据二层池体内轮廓试算水量。拖动水位，比较空池、当前模型与满池。</p>
-          <strong id="mass"></strong><p id="waterSummary"></p></div>
-        <div><div id="waterLevel"></div>
-          <p class="insight" id="waterHint"></p>
-          <details><summary>这些数字能说明什么</summary>
-            <p>按内底半径 1.132 m、内沿半径 1.172 m 的圆台近似，内深取池高扣除 0.14 m 底厚，水密度假设 1,000 kg/m³。</p>
-            <p>只统计水的质量。未计池体、人员、湿土、设备和水的运动。承重、挠度、支座与防水需根据结构图另行验算。</p>
+      <section class="garden-study bill">
+        <div><h2><b>05</b>空中花园遮阳</h2>
+          <p>从书房移门外的阅读桌看棚影。下方时间与上方日照分析同步，日期、纬度和朝向沿用同一组设置。</p>
+          <strong id="shade"></strong></div>
+        <div><div class="times"><label for="gardenHour">真太阳时 <output id="gardenTime" for="gardenHour"></output></label></div>
+          <input type="range" id="gardenHour" min="0" max="24" step="0.25" value="10">
+          <p class="insight" id="shadeHint"></p>
+          <details><summary>如何估算棚影</summary>
+            <p>取模型中棚布的平均标高，沿光线方向投影到桌面。以两个矩形相交的面积除以桌面面积。假设棚布不透光，忽略褶皱、其他遮挡和散射光。此值仅描述棚布遮阳，不能推算照度或热舒适度。</p>
           </details></div>
       </section>
       <details class="bill">

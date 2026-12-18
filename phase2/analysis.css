@@ -119,6 +119,6 @@ footer {margin:22px 0 34px;font-size:13px}
   .bill {padding:14px}
 }
 
-.bath-study{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center}
-.bath-study strong{color:var(--teal);margin-top:14px}
-@media(max-width:720px){.bath-study{grid-template-columns:1fr;gap:8px}}
+.garden-study{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center}
+.garden-study strong{color:var(--teal);margin-top:14px}
+@media(max-width:720px){.garden-study{grid-template-columns:1fr;gap:8px}}

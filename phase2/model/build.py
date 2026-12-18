@@ -707,19 +707,60 @@ for j in range(3):
 for i in range(27):
  x=R(-36,36);y=R(15,24);h=R(4,9)
  ball(x,y,1.83,3.965,3.49,h,random.choice(['pine','fern','leaf']),'Crown',2)
-group('B7 Outdoor bath')
-spa_x,spa_y=-9.49,-5.14
-lathe('Cedar plunge',spa_x,spa_y,3.8,[(1.348,1.348,0),(1.349,1.349,.729),(1.308,1.308,.796),(1.172,1.172,.796),(1.132,1.132,.14)],'nut',64)
-C(spa_x,spa_y,4.265,1.159,.473,'sea')
-for z in (3.922,4.393,4.564):ring(spa_x,spa_y,z,1.348,.023,'gold')
-# Timber steps and a hand grip on the dry approach to the roof pool.
-rail=[]
-for offset,h in ((2.001,.97),(1.338,1.30)):
- x,y=spa_x-.894,spa_y+offset
- C(x,y,3.8+h/2,.028,h,'stainless','Spa post')
- rail.append((x,y,3.8+h))
-rod(*rail,.032,'teak')
-for i in range(2):B('Spa step',spa_x,spa_y+1.897-i*.346,3.904+i*.104,1.63,.345,.208+i*.208,'teak',.032)
+group('B7 Reading garden')
+# Clear the full route along the east edge. Floor datum 3.80 m.
+def reading_garden():
+ x,y=-9.51,-4.98
+ def box(n,dx,dy,h,w,d,t,c,r=.006,a=0):
+  return B('Garden '+n,x+dx,y+dy,3.8+h,w,d,t,c,r,a)
+ # Freestanding teak pergola with bronze feet and a folded canvas roof.
+ for i in (-1,1):
+  for j in (-1,1):
+   box('foot',1.57*i,1.92*j,.046,.158,.158,.092,'dark')
+   box('post',1.57*i,1.92*j,1.256,.103,.103,2.328,'teak')
+   box('cap',1.57*i,1.92*j,2.44,.116,.116,.04,'brass')
+  box('beam',1.57*i,0,2.533,.124,4.10,.146,'nut')
+  box('beam',0,1.92*i,2.533,3.016,.108,.146,'teak')
+ for i in range(9):
+  box('batten',0,(i-4)*.48,2.631,3.42,.049,.05,'teak')
+ # Curved two-sided fabric, welded to the batten lines. Hem drops 75 mm.
+ vs=[];fs=[]
+ for j in range(8*8+1):
+  h=2.656-.075*sin(pi*j/8)**2
+  for u,k in [(-1.55,0),(1.55,0),(1.55,.014),(-1.55,.014)]:
+   vs.append((u,-1.92+j*.06,h+k))
+  if j:
+   for a in range(4):
+    l=4*(j-1)+a;r=4*(j-1)+(a+1)%4
+    fs.append((l,l+4,r+4,r))
+ last=len(vs)-4
+ fs.extend([(0,1,2,3),tuple(range(last+3,last-1,-1))])
+ mesh('Garden canopy',(x,y,3.8),vs,fs,'linen')
+ # A reading table with rounded corners and an open approach from the east.
+ box('table',0,0,.698,1.31,.84,.064,'teak',.028)
+ for i in (-1,1):
+  for j in (-1,1):box('leg',i*.525,j*.312,.333,.068,.068,.666,'nut')
+ def armchair(cx,cy,a,colour):
+  def part(n,u,v,h,w,d,t,c,r=.008):
+   return box(n,cx+u*cos(a)-v*sin(a),cy+u*sin(a)+v*cos(a),h,w,d,t,c,r,a)
+  for i in (-1,1):
+   for j in (-1,1):part('leg',i*.341,j*.268,.296,.048,.052,.592,'nut')
+   part('arm',i*.341,0,.614,.074,.684,.044,'teak',.016)
+  part('frame',0,0,.326,.632,.642,.06,'teak')
+  part('cushion',0,-.038,.413,.628,.56,.114,'linen',.045)
+  part('back',0,.293,.61,.632,.054,.508,'nut',.016)
+  part('pillow',0,.191,.661,.614,.15,.382,colour,.065)
+ for j in (-1,1):armchair(0,j*.976,0 if j==1 else pi,'jade')
+ armchair(-1.196,0,pi/2,'rust')
+ for i in (-1,1):
+  box('cover',.224+i*.106,.016,.735,.212,.283,.01,'jade')
+  box('pages',.224+i*.104,.016,.75,.202,.267,.02,'cream')
+  for k in range(5):box('print',.224+i*.104,.102-k*.032,.761,.135 if k<4 else .076,.005,.002,'sand',0)
+ for j in (-1,1):
+  C(x-.36,y+.236*j,4.539,.091,.018,'cream','Garden saucer')
+  C(x-.36,y+.236*j,4.59,.05,.084,'jade','Garden cup',.063)
+  C(x-.36,y+.236*j,4.633,.053,.002,'nut','Garden tea')
+reading_garden()
 group('B8 Suite detail')
 for i in range(22):
  B('Walnut fluting',12.763,-3.899+i*.181,5.494,.067,.129,3.386,'nut',.011)
