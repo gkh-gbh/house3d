@@ -235,10 +235,18 @@ check('儿童房西窗与书柜', () => {
   expectClear(new Box3(v(opening.max.x+.001,.36,opening.min.z+epsilon),v(-12.25,3.16,opening.max.z-epsilon)), '西窗室内侧')
   const panels = expectCount(ofType('Child bookcase'),5,'书柜背板和侧板')
   for (const p of panels) floorGap(p,floors)
-  const cabinet = bounds([...panels,single('Child bookcase cap'),...expectCount(ofType('Child shelf'),11,'书柜层板')])
+  const cap = single('Child bookcase cap')
+  const shelves = expectCount(ofType('Child shelf'),14,'五层书架（中格保留双层展示位）')
+  const cabinet = bounds([...panels,cap,...shelves])
+  assert(Math.abs(cabinet.max.y-2.069)<epsilon && panels.every(p=>Math.abs(p.box.max.y-cap.box.min.y)<epsilon),'加高书柜封顶或支承异常')
+  const upper = expectCount(shelves.filter(p=>p.center.y>1.6),3,'新增层板')
+  const books = expectCount(ofType('Child book').filter(p=>p.center.y>1.6),16,'上层藏书')
+  const storage = single('Child archive box')
+  for(const p of [...books,storage])floorGap(p,upper)
+  floorGap(single('Child archive lid'),[storage])
   const gap = cabinet.min.z-opening.max.z
   assert(gap>=.19 && cabinet.getSize(v()).z>=2.4 && Math.abs(cabinet.min.x+12.8)<epsilon, '书柜偏离西墙或遮挡窗洞')
-  return '西窗洞口 ' + mm(width) + ' mm，书柜距窗侧 ' + mm(gap) + ' mm'
+  return '西窗洞口 ' + mm(width) + ' mm，书柜高 ' + mm(cabinet.max.y) + ' mm，距窗侧 ' + mm(gap) + ' mm'
 })
 check('儿童房南窗学习区', () => {
   const desk = single('Child desk'), chair = single('Child chair')
@@ -557,6 +565,28 @@ for (const [label, eyes, targets, types] of surveys) {
     return note
   })
 }
+// Design review: unlike the corridor test, look across the void from the
+// garden at a seated person. Compare the current glazing with a local screen.
+// Report the baseline without requiring that exposed sightlines stay exposed.
+check('二层花园→主卧坐姿（方案对照）', () => {
+  const eyes = grid([-6.62],[-2.60,-3.20],5.35)
+  const opaque = parts.filter(p=>p.mat!=='glass')
+  const west = ofType('Glazing').filter(p=>Math.abs(p.center.x-6)<.01 && p.center.z>0)
+  expectCount(west,2,'主卧朝中庭的玻璃')
+  function visible(objects) {
+    let count = 0
+    for (const eye of eyes) for (const target of suite) {
+      const dir = target.clone().setY(3.8+1.15).sub(eye)
+      const distance = dir.length()
+      if (!trace(objects,eye,dir.normalize(),distance)) count++
+    }
+    return count
+  }
+  const total = eyes.length*suite.length
+  const clear = visible(opaque), screened = visible([...opaque,...west])
+  assert(screened===0, '单独遮蔽中庭窗仍有直视路径')
+  return '外窗透明时无遮挡 ' + clear + '/' + total + '，假设两片中庭窗遮蔽后 ' + screened + '/' + total
+})
 if (failures.length) {
   console.error(`几何复核未通过，共 ${failures.length} 项，详见上方标记。`)
   process.exitCode = 1

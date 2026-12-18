@@ -101,25 +101,36 @@ def furnish_children():
     # corner. Three bays span 2.40 m, with a double-height central niche.
     covers = ('jade','mist','cream','rust','sun','ink','linen','sage','indigo','coral')
     sy = -6.52
-    box('bookcase',-12.785,sy,0,.03,2.40,1.628,'blue')
+    levels, pitch = 5, .396
+    top = .044 + levels*pitch
+    box('bookcase',-12.785,sy,0,.03,2.40,top,'blue')
     for j in range(4):
-        box('bookcase',-12.59,sy+(j-1.5)*.788,0,.36,.036,1.628,'oak',.005)
-    box('bookcase cap',-12.598,sy,1.628,.404,2.44,.045,'oak',.012)
+        box('bookcase',-12.59,sy+(j-1.5)*.788,0,.36,.036,top,'oak',.005)
+    box('bookcase cap',-12.598,sy,top,.404,2.44,.045,'oak',.012)
     for bay in range(3):
         y = sy+(bay-1)*.788
-        for row in range(4):
+        for row in range(levels):
             if bay==1 and row==2:
                 continue
-            base = .08+row*.396
+            base = .08+row*pitch
             box('shelf',-12.59,y,base-.036,.36,.752,.036,'oak')
             if row==0:
                 box('toy bin',-12.58,y,base,.326,.707,.308,('rust','mist','indigo')[bay],.014)
                 box('bin tab',-12.411,y,base+.213,.012,.136,.041,'cream')
-            elif bay!=1 or row==3:
-                for i in range(9):
-                    u = y+(i-4)*.082
+            elif bay==1 and row==levels-1:
+                # Upper storage for occasional use, above the display niche.
+                box('archive box',-12.59,y,base,.311,.609,.254,'linen',.012)
+                box('archive lid',-12.59,y,base+.254,.324,.622,.036,'mist',.006)
+                box('archive label',-12.431,y,base+.114,.007,.146,.052,'teak',.003)
+                box('archive pull',-12.424,y,base+.130,.007,.109,.020,'brass',.003)
+            elif bay!=1 or row>=3:
+                # Wider albums on the top shelf, smaller books within reach.
+                count = 8 if row==levels-1 else 9
+                stride = .738/count
+                for i in range(count):
+                    u = y+(i-(count-1)/2)*stride
                     h = .21+.019*((5*i+3*row+bay)%7)
-                    box('book',-12.59,u,base,.234,.08,h,covers[(i+4*row+bay)%10])
+                    box('book',-12.59,u,base,.234,stride-.002,h,covers[(i+4*row+bay)%10])
                     box('spine',-12.472,u,base+h-.055,.002,.054,.018,'white')
 
     # A small wooden rocket ties the display niche to the bed's planet mural.
