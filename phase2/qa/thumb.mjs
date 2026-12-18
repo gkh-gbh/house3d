@@ -6,6 +6,7 @@ try{
  for(let i=0;i<count;i++){
   const data=await page.evaluate(async i=>{
    tour.view(i,null,false)
+   tour.updateDoors(.4)
    tour.draw(700)
    const source=document.querySelector('#scene'), c=document.createElement('canvas')
    c.width=324;c.height=232

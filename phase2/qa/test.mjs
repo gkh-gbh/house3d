@@ -4,14 +4,14 @@ import fs from 'node:fs'
 const stats={}
 try {
  assert.equal(await page.evaluate(()=>tour.items.length),JSON.parse(fs.readFileSync('public/index.json','utf8')).parts)
- assert.equal(await page.evaluate(()=>Object.keys(tour.meta.devices).length),58)
- assert.equal(await page.evaluate(()=>tour.doors.size),14)
+ assert.equal(await page.evaluate(()=>Object.keys(tour.meta.devices).length),59)
+ assert.equal(await page.evaluate(()=>tour.doors.size),15)
  await snap('01-courtyard')
  await page.click('#day')
  await snap('02-sun')
  await page.click('#day')
  const count=await page.locator('.shot').count()
- assert.equal(count,20)
+ assert.equal(count,21)
  for(let i=1;i<count;i++){
   await page.locator('.shot').nth(i).click()
   if([1,7,14].includes(i))await page.waitForTimeout(900)

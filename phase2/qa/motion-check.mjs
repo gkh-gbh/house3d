@@ -15,7 +15,7 @@ const byId=id=>parts.filter(p=>p.id===id)
 // Separating-axis test for upright rotated prisms. Check the hinge stile,
 // door panel, veneers and fittings together, including the parented lock.
 const swingAngle=new Map()
-for(const n of [1,2,3,4,5,6,7,8,10]){
+for(const n of [1,2,3,4,5,6,7,8,10,12]){
  const id='DOOR.'+String(n).padStart(2,'0')
  assert.ok(byId(id).some(p=>p.name.startsWith('Pivot')),id+' missing')
  swingAngle.set(id,doorSign(id)*Math.PI*.495)
@@ -152,4 +152,4 @@ for(let i=0;i<=100;i++){
  const leaves=patio.flatMap(byId).map(p=>({name:p.name,box:at(p,i/100)}))
  for(const pts of paths[breezeStage(maxWindowAngle,i/100)])check(pts,leaves,'outlet at '+i+'%')
 }
-console.log('D01–08/10 swing SAT, slide travel, curtain seam and ventilation paths passed (101 positions).')
+console.log('D01–08/10/12 swing SAT, slide travel, curtain seam and ventilation paths passed (101 positions).')

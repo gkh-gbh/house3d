@@ -1,11 +1,11 @@
 import {cinema} from './cinema.js'
-import {doorSign,ease,slideOffset} from './motion.js'
+import {doorSign,ease,lobbyDoors,slideOffset} from './motion.js'
 import './edition.css'
 import {systems} from './systems.js'
 import './systems.css'
 import {actorSystem} from './actor.js'
 import {follow} from './follow.js'
-import {solid,places} from './routes.js'
+import {lobbyObstacles,solid,places} from './routes.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {kitchenControls} from './kitchen.js'
@@ -26,7 +26,7 @@ const views=[
  ['衣帽间','二层',[7.98,5.43,-.72],[8.86,5.12,-3.37],72],
  ['主卫干区','二层',[11.65,5.43,-.76],[10.05,5.01,-2.28],74],
  ['主卫湿区','二层',[11.22,5.43,-2.47],[11.32,4.936,-5.23],76],
- ['客房','一层',[-8.21,1.63,.27],[-11.85,1.06,-1.49],70],
+ ['客房','一层',[-9.14,1.63,.38],[-11.85,1.06,-1.49],76],
  ['共用客卫','一层',[-6.48,1.63,-2.42],[-8.1,1.28,-4.7],76],
  ['中式热厨','一层',[-4.26,1.63,-3.99],[-.79,1.43,-5.35],72],
  ['入户平台','户外',[2.86,1.49,-12.9],[2.86,1.58,-5.9],52],
@@ -34,7 +34,8 @@ const views=[
  ['露台花艺','二层',[-7.44,5.43,3.1],[-9.51,4.58,3],63],
  ['儿童书房','一层',[-9.4,1.63,6.88],[-6.52,1.17,5.05],66],
  ['中岛备餐','一层',[.78,1.63,-.91],[-2.61,1.39,-4.32],69],
- ['影院通道','一层',[6.83,1.63,4.28],[7.98,1.35,-.25],68]
+ ['影院通道','一层',[6.83,1.63,4.28],[7.98,1.35,-.25],68],
+ ['共用前室','一层',[-7.97,1.63,1.36],[-6.78,1.14,-2.87],79]
 ]
 const orbit=new OrbitControls(camera,canvas)
 orbit.enableDamping=false;orbit.minDistance=.36;orbit.maxDistance=64;orbit.maxPolarAngle=Math.PI*.492
@@ -43,7 +44,7 @@ let mode='orbit',floor=1,index=0,dusk=true,selected=null,drag=null,yaw=0,pitch=0
 const cutHeight=()=>Number($('#height').value)+(floor===1?0:3.8)
 function notice(msg){clearTimeout(toast);$('#notice').textContent=msg;$('#notice').hidden=false;toast=setTimeout(()=>$('#notice').hidden=true,2500)}
 const kitchen=kitchenControls(scene,doors,notice)
-const roomGroups=[[3,17,12,11],[4,19,15],[13,18]]
+const roomGroups=[[3,17,20,12,11],[4,19,15],[13,18]]
 for(const targets of roomGroups){
  for(const n of targets){
   const b=document.createElement('button')
@@ -293,7 +294,16 @@ function pick(e){
  $('#info').hidden=false
 }
 
-function prepare(){colliders=items.filter(solid)}
+function prepare(){
+ colliders=items.filter(solid)
+ // Nearby doors share a lobby. Derive their approach zones from the closed
+ // panels so that walking past one door does not open all the other rooms.
+ for(const {id,name,lo,hi} of items){
+  if(!lobbyDoors.has(id)||!name.startsWith('Pivot'))continue
+  const [axis,across]=hi.x-lo.x>hi.z-lo.z?['z','x']:['x','z']
+  doors.get(id).userData.portal={axis,across,line:(lo[axis]+hi[axis])/2,min:lo[across],max:hi[across]}
+ }
+}
 function rampLevel(z){return -.005-.636*T.MathUtils.clamp((-z-8.55)/7.83,0,1)}
 function nextFloor(x,z){
  const up=foot>3.2
@@ -330,20 +340,56 @@ function walk(dt){
  move(p.x+d*(x*Math.cos(yaw)+z*Math.sin(yaw)),p.z)
  move(p.x,p.z+d*(z*Math.cos(yaw)-x*Math.sin(yaw)))
 }
+function approachingDoor({axis,across,line,min,max},open){
+ const walk=mode==='walk', p=walk?camera.position:actor.state
+ const distance=Math.abs(p[axis]-line)
+ // A running avatar can travel over 1.2 m during a single swing.
+ const reach=(walk?keys.has('ShiftLeft'):p.fast)?3.1:2.25
+ if(distance>reach||p[across]<min-reach||p[across]>max+reach)return false
+ const inside=p[across]>min-.15&&p[across]<max+.15
+ if(inside&&(distance<.25||open>0&&distance<1.25))return true
+ // Check the upcoming path, including corners, instead of the hinge radius.
+ // For free movement use the current direction, including sidesteps.
+ let route=p.route
+ if(!route?.length){
+  const angle=walk?yaw+Math.PI:p.angle
+  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
+  const side=walk?key('KeyA','ArrowLeft')-key('KeyD','ArrowRight'):0
+  const forward=walk?key('KeyW','ArrowUp')-key('KeyS','ArrowDown'):1
+  const a=angle+Math.atan2(side,forward)
+  route=[[p.x+reach*Math.sin(a),p.z+reach*Math.cos(a)]]
+ }
+ let start=p,remaining=reach
+ for(const [x,z] of route){
+  const end={x,z},den=end[axis]-start[axis]
+  const len=Math.hypot(x-start.x,z-start.z)
+  if(den){
+   const t=(line-start[axis])/den
+   if(t>=0&&t<=1&&len*t<=remaining){
+    const hit=start[across]+t*(end[across]-start[across])
+    if(hit>=min&&hit<=max)return true
+   }
+  }
+  remaining-=len
+  if(remaining<=0)break
+  start=end
+ }
+ return false
+}
 function updateDoors(dt){
  for(const [key,d] of doors){
   const slide=key.startsWith('COMFORT.PATIO.')||key==='SUITE.SLIDE'||key==='DOOR.09'||key==='DOOR.11'
   // Trigger at the doorway, not at the moving leaf (which would retrigger on retreat).
   const origin=d.userData.closed
-  const near=mode==='person'||(mode==='lab'&&actor.man.visible)?origin.distanceTo(actor.man.position)<1.982:mode==='walk'&&origin.distanceTo(camera.position)<2.46
+  const personActive=mode==='person'||(mode==='lab'&&actor.man.visible)
+  const portal=d.userData.portal
+  const near=portal
+   ? (personActive?actor.state.h<1:mode==='walk'&&foot<1)&&approachingDoor(portal,d.userData.open)
+   : personActive?origin.distanceTo(actor.man.position)<1.982:mode==='walk'&&origin.distanceTo(camera.position)<2.46
   if(!near&&d.userData.near)d.userData.manual=undefined
   d.userData.near=near
   let wanted=Number(d.userData.manual??near)
   if(key==='DOOR.11')wanted=kitchen.target(mode,camera.position,actor.state,lab?.tab,keys)
-  if(key==='DOOR.10'&&d.userData.manual==null){
-   const p=mode==='walk'?camera.position:actor.state
-   wanted=Number(near&&Math.abs(p.z-2.21)<1.4&&p.x< -4.82)
-  }
   let k=d.userData.open
   if(wanted===k)continue
   k+=Math.sign(wanted-k)*Math.min(Math.abs(wanted-k),dt*2.6)
@@ -385,7 +431,9 @@ function tick(t){
  }
 }
 async function start(){
- await load();prepare();actor=await actorSystem(scene,colliders,notice,items);person=follow(actor,colliders,camera,keys,status);lab=systems({actor,person,orbit,keys,notice});view(0,null,false);draw(0)
+ await load();prepare()
+ actor=await actorSystem(scene,colliders.concat(lobbyObstacles(meta)),notice,items)
+ person=follow(actor,colliders,camera,keys,status);lab=systems({actor,person,orbit,keys,notice});view(0,null,false);draw(0)
  ready=true;$('#loading').hidden=true
  const openLink=()=>{
   const k=location.hash.slice(1)
@@ -398,7 +446,7 @@ async function start(){
   }
   else if(k==='plan') {floor=2;view(5,'cut',false)}
   else {
-   const shots={suite:5,closet:8,bath:9,shower:10,children:3,study:17,pantry:18,aisle:19,cinema:4,guest:11,wc:12,kitchen:13,entry:14,gym:15,flowers:16}
+   const shots={suite:5,closet:8,bath:9,shower:10,children:3,study:17,lobby:20,pantry:18,aisle:19,cinema:4,guest:11,wc:12,kitchen:13,entry:14,gym:15,flowers:16}
    if(Object.hasOwn(shots,k))view(shots[k],null,false)
   }
  }

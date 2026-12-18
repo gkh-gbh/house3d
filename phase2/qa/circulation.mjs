@@ -4,7 +4,7 @@
 // git show 47e22ac:phase2/public/index.json | node qa/circulation.mjs --baseline -
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { doorSign, slideOffset } from '../motion.js'
+import { swungBounds, slideOffset } from '../motion.js'
 
 const baseline = process.argv.includes('--baseline')
 const detail = process.argv.includes('--detail')
@@ -13,7 +13,7 @@ const meta = JSON.parse(readFileSync(input==='-' ? 0 : input ?? new URL('../publ
 const parts = Object.values(meta.groups).flat()
 assert.equal(meta.parts,parts.length)
 const blockers = [[],[]]
-const privateDoors = new Set(['DOOR.01','DOOR.11'])
+const privateDoors = new Set(['DOOR.01','DOOR.10','DOOR.11'])
 const closed = []
 const slides = new Set(['DOOR.09','DOOR.11','SUITE.SLIDE','COMFORT.PATIO.E','COMFORT.PATIO.W'])
 
@@ -33,14 +33,7 @@ for (const [,name,group,,id,[a,y,b],[c,h,d]] of parts) {
     const [dx,dz] = slideOffset(key,1)
     rect.a+=dx;rect.c+=dx;rect.b+=dz;rect.d+=dz
   } else if (key.startsWith('DOOR.')) {
-    const [x,north] = meta.devices[key].position
-    const angle=doorSign(key)*Math.PI*.495
-    const cos=Math.cos(angle),sin=Math.sin(angle)
-    const u=(a+c)/2-x,v=(b+d)/2+north
-    const X=x+cos*u+sin*v,Z=-north-sin*u+cos*v
-    const w=(Math.abs(cos)*(c-a)+Math.abs(sin)*(d-b))/2
-    const l=(Math.abs(cos)*(d-b)+Math.abs(sin)*(c-a))/2
-    Object.assign(rect,{a:X-w,c:X+w,b:Z-l,d:Z+l})
+    Object.assign(rect,swungBounds(key,meta.devices[key].position,rect))
   }
   for(const f of [0,1]) {
     if (h<=f*3.8+.06 || y>=f*3.8+1.85) continue
@@ -51,10 +44,9 @@ for (const [,name,group,,id,[a,y,b],[c,h,d]] of parts) {
 blockers[1].push({name:'中庭及梯井',a:-6,b:-3.1,c:6,d:9})
 blockers[0].push({name:'梯段',a:4.06,b:-3.1,c:5.86,d:3.5})
 
-// Check the child's route independently with the guest bedroom and hot
-// kitchen closed. Do not route through either private or cooking space.
+// Isolate the night route with the guest room, daytime entrance and kitchen closed.
 if (!baseline) {
-  for (const id of ['DOOR.01','DOOR.02','DOOR.10','DOOR.11']) {
+  for (const id of ['DOOR.01','DOOR.02','DOOR.10','DOOR.11','DOOR.12']) {
     assert(blockers[0].some(p=>p.key===id), '未找到 '+id)
   }
   blockers.push([...blockers[0].filter(p=>!privateDoors.has(p.key)),...closed])
@@ -149,7 +141,7 @@ console.log('指定路线可通过圆盘直径估计，单位 mm。默认门全�
 console.log('路线\t估计值\t回归目标\t瓶颈坐标及邻近构件')
 const lounge=[1.4,2.9], entry=[2.72,-4.12], stair=[4.92,4.16]
 const cinema=[7.62,4.16], front=[7.66,1.52], gym=[7.8,-2]
-const west=[-5.5,-1.28], guest=[-8.88,-.7], bath=[-6.68,-3.84]
+const west=[-5.5,-1.28], guest=baseline?[-8.88,-.7]:[-9.46,-.7], bath=[-6.68,-3.84]
 check(0,'入口平台→门厅',[2.86,-7.56],entry,[1.9,-7.7,3.8,-4],900)
 check(0,'门厅→客厅',entry,lounge,[-1,-5,3.9,4],900)
 check(0,'客厅→池畔推拉门',lounge,[0,6.3],[-1.7,2.4,2.3,6.6],900)
@@ -169,7 +161,10 @@ check(0,'门厅→餐厅',entry,west,[-5.82,-5.1,3.5,1.7],900)
 check(0,'餐桌与客厅沙发间',[-2.14,-1.58],[-2.14,3.22],[-2.55,-2,-1.72,3.5])
 if(!baseline) {
   const child=[-10.92,4.14], study=[-8.12,5.48]
-  check(2,'儿童房→共用卫生间（客房和热厨关门）',child,bath,[-12.4,-4.35,-5.12,6.9])
+  const nightZone=[-12.4,-4.35,-6.15,6.9]
+  check(2,'儿童房→共用卫生间（经前室）',child,bath,nightZone)
+  check(2,'儿童床侧→共用卫生间',[-10.08,2.16],bath,[-10.3,-4.35,-6.15,2.32])
+  check(2,'儿童书桌→共用卫生间',study,bath,nightZone)
   check(0,'儿童床侧→床尾',[-10.08,2.16],child,[-10.96,1.8,-9.76,4.58])
   check(0,'儿童房→学习区',child,study,[-12.4,1.5,-6.2,7.6])
   check(0,'儿童房→客厅',child,[0,3.48],[-12.4,1.5,.44,4.6])

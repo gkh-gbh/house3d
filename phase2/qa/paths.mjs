@@ -1,7 +1,8 @@
-import {solid,plan,places,landings,walkingHeight} from '../routes.js'
+import {lobbyObstacles,solid,plan,places,walkingHeight} from '../routes.js'
 import fs from 'node:fs'
-const parts=Object.values(JSON.parse(fs.readFileSync('public/index.json')).groups).flat().map(([_,name,col,mat,id,[x,y,z],[a,b,c]])=>({name,mat,id,lo:{x,y,z},hi:{x:a,y:b,z:c},slider:name==='Glazing.038'})).filter(solid)
-const nav=plan(parts)
+const meta=JSON.parse(fs.readFileSync('public/index.json'))
+const parts=Object.values(meta.groups).flat().map(([_,name,col,mat,id,[x,y,z],[a,b,c]])=>({name,mat,id,lo:{x,y,z},hi:{x:a,y:b,z:c},slider:name==='Glazing.038'})).filter(solid)
+const nav=plan(parts.concat(lobbyObstacles(meta)))
 for(const d of places){
  const v=nav.find(1.79,2.91,0,d)
  console.log(d.name,v?.length,nav.grids[d.f].valid(...d.p))
@@ -9,6 +10,13 @@ for(const d of places){
 }
 console.log(nav.find(1.79,2.91,0,places[6]))
 import assert from 'node:assert/strict'
+const wc=places.find(p=>p.name==='共用客卫')
+for(const [name,start,budget] of [['床侧',[-10.08,2.16],7.5],['儿童房',places[10].p,9.8],['书桌',places[11].p,9.5]]){
+ const points=[start,...nav.find(...start,0,wc)]
+ const length=points.slice(1).reduce((d,[x,z],i)=>d+Math.hypot(x-points[i][0],z-points[i][1]),0)
+ console.log(name+' → 共用客卫 '+length.toFixed(2)+' m')
+ assert(length<budget&&points.every(([x])=>x< -6.1),name+' 绕行餐厅或超出夜间距离目标')
+}
 let checked=0,failures=[]
 for(const start of places)for(const end of places){
  const route=nav.find(...start.p,start.f*3.8,end)
@@ -34,6 +42,8 @@ for(const start of places)for(const end of places){
   const len=Math.ceil(Math.hypot(point[0]-prev[0],point[1]-prev[1])/.035)
   for(let i=0;i<=len;i++){
    const t=i/(len||1),p=point.map((v,j)=>prev[j]*(1-t)+v*t)
+   if(!f&&!start.name.startsWith('儿童')&&!end.name.startsWith('儿童'))
+    assert(!(p[0]< -6.1&&p[1]>1.06),start.name+' → '+end.name+' 穿行儿童卧室')
    if(!nav.grids[f].valid(...p,.207))failures.push([start.name,end.name,...p])
   }
   prev=point

@@ -32,6 +32,18 @@ try {
  await snap('children')
  await page.click('[data-visit="17"]')
  await snap('child-study')
+ await shot('lobby','共用前室')
+ await waitDoor('DOOR.12',1)
+ await page.waitForSelector('#notice',{state:'hidden'})
+ await snap('lobby')
+ // From the night door preset, a continuous forward walk should reach
+ // the bathroom without hitting a jamb or opening either other bedroom door.
+ await page.keyboard.down('w')
+ try {
+  await page.waitForFunction(()=>tour.camera.position.z< -3.15,null,{timeout:5000})
+ } finally {await page.keyboard.up('w')}
+ assert.deepEqual(await page.evaluate(()=>['DOOR.01','DOOR.10'].map(k=>tour.doors.get(k).userData.open)),[0,0])
+ assert.equal(await page.evaluate(()=>tour.doors.get('DOOR.02').userData.open),1)
  await page.click('[data-visit="12"]')
  assert.equal(await page.textContent('h1'),'共用客卫')
  await shot('aisle','影院通道')
@@ -44,6 +56,8 @@ try {
  })
  assert(z< -1.3,'影院到健身房通道受阻')
  await page.setViewportSize({width:390,height:844})
+ await shot('lobby','共用前室')
+ assert(await page.evaluate(()=>document.querySelector('#stairs').scrollWidth<=innerWidth))
  await shot('kitchen','中式热厨')
  assert(await page.evaluate(()=>document.querySelector('#stairs').getBoundingClientRect().right<=innerWidth+1))
  await snap('kitchen-mobile')

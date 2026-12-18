@@ -65,7 +65,10 @@ function validateBundle() {
     assert(!d.parent || devices[d.parent], id + ' 父设备缺失')
     assert.deepEqual(parts.filter(p => p.id === id).map(p => p.name).sort(), [...d.parts].sort(), id + ' 构件不匹配')
   }
-  for (let i = 1; i <= 10; i++) expectCount(deviceParts('DOOR.'+String(i).padStart(2,'0')).filter(p => p.type === 'Pivot'), 1, 'DOOR.0'+i)
+  for (const i of [1,2,3,4,5,6,7,8,9,10,12]) {
+    const id='DOOR.'+String(i).padStart(2,'0')
+    expectCount(deviceParts(id).filter(p => p.type === 'Pivot'), 1, id)
+  }
   console.log(`✓ 模型与索引同步，共 ${parts.length} 个构件，${triangles} 个三角面，${Object.keys(devices).length} 个设备`)
 }
 validateBundle()
@@ -101,7 +104,7 @@ check('平开与滑动定位', () => {
       assert(offset * travel[normal] > 0 && Math.abs(Math.abs(offset)-.056) <= epsilon, id + ' 铰链应偏向开启侧 56 mm')
     }
   }
-  return '9 个平开铰点位于开启侧，主卫滑门原点在门扇端部'
+  return '10 个平开铰点位于开启侧，主卫滑门原点在门扇端部'
 })
 
 // Double-sided first hit on the actual triangles. Broad-phase boxes never
@@ -312,7 +315,7 @@ function openDoor(p) {
   return { ...p, transform, box: p.box.clone().applyMatrix4(transform) }
 }
 const opened = parts.map(openDoor)
-check('十扇有底框的门及两处卫生间地面', () => {
+check('十一扇有底框的门及两处卫生间地面', () => {
   const rails = ofType('Rail')
   const floorLevel = p => p.center.y > 3.8 ? 3.8 : 0
   const sills = ofType('Pivot').map(p => {
@@ -427,9 +430,14 @@ const guest = grid([-11.6,-11.05,-10.5],[.60,1.37,2.14],.65)
 const suite = grid([10.5,11.05,11.6],[-3.4,-2.73,-2.06],4.45)
 const toilet = grid([-6.855,-6.755,-6.655],[5.1,5.26,5.42],.44)
 const chairs = ofType('Saddle').map(p => p.center.clone().setY(1.2))
+const childBed = grid([-11.75,-11.28,-10.81],[-1.88,-2.32,-2.76],.55)
+const childCovers = ['Child quilt','Child pillow','Child fold','Child throw']
+const seated = points => points.map(p => p.clone().setY(1.15))
 const surveys = [
   ['餐椅→客床', chairs, guest, beds],
-  ['餐椅→儿童床', chairs, grid([-11.75,-11.28,-10.81],[-1.88,-2.32,-2.76],.55), ['Child quilt','Child pillow','Child fold','Child throw']],
+  ['餐椅→儿童床', chairs, childBed, childCovers],
+  ['儿童床→客卫', seated(childBed), toilet, ['WC','Seat lid']],
+  ['客床→儿童床', seated(guest), childBed, childCovers],
   ['餐厨过渡区→客卫', grid([-5.2],[1.6,2,2.4,2.8,3.2,3.6,4],1.55), toilet, ['WC','Seat lid']],
   ['门厅→客床', grid([2.85],[5.4],1.55), guest, beds],
   ['连廊→主床', grid([4.9,5.7],[3.7,4.25,4.8],5.35), suite, beds]

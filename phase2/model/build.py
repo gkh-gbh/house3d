@@ -226,15 +226,17 @@ line(-13,13,5.9,[(-11.99,-9.59,2),(-8.46,-6.58,2.9),(-4.68,-1.37,2.14),(1.85,3.8
 for k in (-1,1):
  line(-7.8,5.8,12.9*k,[(-6.92,-3.29,1.3),(2.53,4.89,1.79)],True)
  line(9.5*k-3.5,9.5*k+3.5,-7.9,[(9.5*k-2.43,9.5*k+2.43,1)])
- line(-7.8,5.8,k*6,[(-2.81,-1.61,-1),(.61,1.81,0)] if k<0 else [(-4.58,-3.1,0),(2.92,4.42,0)],True)
+ line(-7.8,5.8,k*6,[(-4.17,-2.97,-1),(.61,1.81,0)] if k<0 else [(-4.58,-3.1,0),(2.92,4.42,0)],True)
  fins(k*9.5-2.96,-8.16,8,3.4)
  sconce(k*9.5+2.94,-8.07,1.77)
-# Guest vestibule. Offset the two leaves to block direct dining-room sightlines.
-line(-12.8,-6.1,-.96)
-line(-.86,1.87,-7.48,[(-.77,.35,-1)],True)
+# Shared lobby. Stagger the child's night door and the bathroom door.
+# All three leaves swing into their own rooms, clear of the shared floor.
+line(-12.8,-6.1,-.96,[(-8.48,-7.24,-1)])
+line(-.86,1.87,-8.66,[(-.77,.35,-1)],True)
 line(-8.96,-6.1,1.97,[(-7.29,-6.15,-1)])
 line(2.07,5.8,-8.96,V=True)
 B('Hall soffit',-6,.5*(.61+1.81),3.035,.2,1.2,.73,'cream')
+spots(-7.89,.51,3.387,2,.99)
 line(6.1,12.8,.29,[(7.04,8.32,-1)])
 poolwindow(0,-4.886,0,11.61,6.94,8)
 B('Transom',0,-4.91,3.46,11.85,.159,.106,'dark')
@@ -865,6 +867,9 @@ B('Canvas',12.664,-1.987,1.746,.046,2.174,2.261,'linen')
 for i,(u,z,r,c) in enumerate([(-.33,2.096,.601,'rust'),(.396,1.466,.564,'jade'),(-.318,1.214,.389,'gold'),(.465,2.439,.19,'onyx')]):
  o=C(12.623-.029*i if i<3 else 12.623,u-1.987,z,r,.036,c);o.rotation_euler.y=pi/2
 for i in range(4):B('Night beacon',-5.891,2.362+i*.491,.238,.028,.142,.04,'light')
+# Bedside passage, lobby and bathroom entrance share the existing night circuit.
+for x,y in [(-9.31,-1.068),(-8.78,-1.068),(-6.86,-.852),(-7.64,1.862)]:
+ B('Night beacon',x,y,.238,.185,.016,.04,'light',.003)
 # Tag existing parts without merging independent controls.
 for key,caption,prefix,cat in [('GREEN.PV','屋顶光伏阵列',('Solar module','Cell'),'Green'),('SMART.PATH','楼梯及走廊夜灯',('Step light','Night beacon'),'Smart'),('SMART.CINEMA','观影屏幕',('Screen',),'Smart'),('SMART.CHANDELIER','客厅吊灯',('Halo','Opal','Cord'),'Smart')]:
  obs=[o for o in b.data.objects if o.type=='MESH' and not o.parent and o.name.startswith(prefix) and not (o.name.startswith('Halo') and o.location.x<-6)]
@@ -903,21 +908,27 @@ B('Garden walk',2.86,18.96,-.673,2.17,1.96,.064,'stone')
 leaves=[o for o in b.data.objects if o.name.startswith('Pivot')]
 fittings=[o for o in b.data.objects if o.name.startswith(('Veneer','Pull'))]
 world={o:o.location.copy() for o in leaves}
-def child_leaf(ob):
- return abs(ob.location.x+6)<.01 and ob.location.y<0 and ob.location.z<3
-for idx,door in enumerate(sorted(leaves,key=lambda a:(child_leaf(a),*a.location))):
+def child_door_id(ob):
+ x,y,z=world[ob]
+ if z<3 and abs(x+6)<.01 and y<0:return 10
+ if z<3 and abs(y+.96)<.01 and x<-6:return 12
+ return 0
+for idx,door in enumerate(sorted(leaves,key=lambda a:(child_door_id(a),*world[a]))):
  x,y,z=door.location
  vert=door.dimensions.x<door.dimensions.y
  u=1 if vert else 0
- other=next((q for q in leaves if q!=door and (world[door]-world[q]).length<1.15),None)
+ # Nearby doors on perpendicular lobby walls are not a double door.
+ other=next((q for q in leaves if q!=door and abs(world[q][1-u]-world[door][1-u])<.01
+             and (world[door]-world[q]).length<1.15),None)
  right=other is not None and world[other][u]<world[door][u]
- reverse_single=child_leaf(door) or (vert and abs(x-6)<.01 and z>3.8)
+ number=child_door_id(door) or idx+1  # 11 belongs to the kitchen slider.
+ reverse_single=number in (10,12) or (vert and abs(x-6)<.01 and z>3.8)
  p=door.location.copy();p.z-=door.dimensions.z/2;p[u]+=door.dimensions[u]*(.5 if right or reverse_single else -.5)
  # Offset the pivot to the opening face and the hinge edge, not the panel centreline.
- if idx!=8:
+ if number!=9:
   p[u]+=.005 if (right or reverse_single) else -.005
-  p[1-u]+=-.056 if idx in (0,2,3,9) else .056
- device(f'DOOR.{idx+1:02d}',{9:'儿童房门',8:'主卫移门',7:'健身房门',1:'共用卫生间门',0:'客房门'}.get(idx,'门扇铰链'),p,'Access')
+  p[1-u]+=-.056 if number in (1,3,4,10,12) else .056
+ device(f'DOOR.{number:02d}',{12:'儿童房至共用前室',10:'儿童房门',9:'主卫移门',8:'健身房门',2:'共用卫生间门',1:'客房门'}.get(number,'门扇铰链'),p,'Access')
  marks=[o for o in fittings if min(leaves,key=lambda a:(world[a]-o.location).length)==door]
  front=(abs(y-5.9)<.05 and x<2.85 and not vert)
  if front:

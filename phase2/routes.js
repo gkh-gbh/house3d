@@ -1,3 +1,4 @@
+import {lobbyDoors,swungBounds} from './motion.js'
 // Coordinates [east, south]. The two walkable plans connect only via the stair spine.
 export const places=[
  {name:'泳池露台',p:[0,8.2],f:0,face:0},
@@ -14,7 +15,7 @@ export const places=[
  {name:'儿童书桌',p:[-8.12,5.48],f:0,face:Math.PI/2},
  {name:'共用客卫',p:[-6.63,-3.51],f:0,face:-1.57},
  {name:'健身房',p:[7.5,-1.96],f:0,face:2.25},
- {name:'客房',p:[-8.5,-.54],f:0,face:-1.57},
+ {name:'客房',p:[-9.46,-.54],f:0,face:-1.57},
 ]
 export const landings=[[4.95,4.11],[4.95,-4.18]]
 // The ground-floor hallway passes below the upper landing. Never snap up to it.
@@ -28,6 +29,20 @@ const spacing=.12,width=225,rows=202, count=width*rows
 const coord=i=>[(i%width-112)*spacing,(Math.floor(i/width)-56)*spacing]
 const cell=([x,z])=>Math.round(z/spacing+56)*width+Math.round(x/spacing+112)
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+// Only residents starting or ending in the child's room use its second door.
+// Keep a small margin around both thresholds for interrupted trips.
+const inChildRoom=([x,z])=>x< -5.8 && z>.65
+// Leave room for the open panel and handle when rounding the lobby corners.
+// The additional 30 mm allowance is for the guided path, not physical walls.
+export function lobbyObstacles(meta){
+ const leaves=[]
+ for(const [,name,,,id,[a,y,b],[c,h,d]] of Object.values(meta.groups).flat()){
+  if(!lobbyDoors.has(id))continue
+  const box=swungBounds(id,meta.devices[id].position,{a,b,c,d})
+  leaves.push({name,lo:{x:box.a-.03,y,z:box.b-.03},hi:{x:box.c+.03,y:h,z:box.d+.03}})
+ }
+ return leaves
+}
 export function plan(blockers){
  const grids=[0,1].map(f=>{
   const boxes=blockers.filter(p=>p.hi.y>3.8*f+.29&&p.lo.y<3.8*f+1.72)
@@ -44,7 +59,8 @@ export function plan(blockers){
    return true
   }
   const grid=Uint8Array.from({length:count},(_,i)=>valid(...coord(i))?1:0)
-  function clear(a,b){
+  const publicGrid=f?grid:grid.map((v,i)=>v&&!inChildRoom(coord(i))?1:0)
+  function clear(a,b,publicOnly){
    // Sweep the expanded obstacles analytically so a smoothed diagonal cannot
    // clip a jamb between samples. Keep the grid checks for floor boundaries.
    const dx=b[0]-a[0], dz=b[1]-a[1]
@@ -66,19 +82,22 @@ export function plan(blockers){
    const n=Math.ceil(dist(a,b)/.05)
    for(let i=0;i<=n;i++){
     const k=i/(n||1)
-    if(!valid(a[0]*(1-k)+b[0]*k,a[1]*(1-k)+b[1]*k,.218))return false
+    const x=a[0]+dx*k,z=a[1]+dz*k
+    if((publicOnly&&inChildRoom([x,z]))||!valid(x,z,.218))return false
    }
    return true
   }
   function route(start,end){
+   const publicOnly=!f&&!inChildRoom(start)&&!inChildRoom(end)
+   const walkable=publicOnly?publicGrid:grid
    const goal=cell(end)
    let first=cell(start)
-   if(!grid[first]){
+   if(!walkable[first]){
     let near=Infinity
-    grid.forEach((v,i)=>{if(v&&dist(coord(i),start)<near){first=i;near=dist(coord(i),start)}})
+    walkable.forEach((v,i)=>{if(v&&dist(coord(i),start)<near){first=i;near=dist(coord(i),start)}})
     if(near>.43)return null
    }
-   if(!grid[goal])return null
+   if(!walkable[goal])return null
    const open=new Set([first]),cost=new Float64Array(count).fill(Infinity),rank=cost.slice(),parent=new Int32Array(count).fill(-1)
    cost[first]=0;rank[first]=0
    while(open.size){
@@ -91,7 +110,7 @@ export function plan(blockers){
      const path=[]
      for(let j=0;j<rev.length-1;){
       let k=rev.length-1
-      while(k>j+1&&!clear(rev[j],rev[k]))k--
+      while(k>j+1&&!clear(rev[j],rev[k],publicOnly))k--
       path.push(rev[k]);j=k
      }
      return path
@@ -99,7 +118,7 @@ export function plan(blockers){
     open.delete(u)
     for(const dx of [-1,0,1])for(const dz of [-width,0,width]){
      const v=u+dx+dz
-     if(!grid[v]||!grid[u+dx]||!grid[u+dz])continue
+     if(!walkable[v]||!walkable[u+dx]||!walkable[u+dz])continue
      const g=cost[u]+(dx&&dz?Math.SQRT2:1)
      if(g>=cost[v])continue
      parent[v]=u;cost[v]=g;rank[v]=g+dist(coord(v),end)/spacing;open.add(v)

@@ -4,6 +4,18 @@ export const suiteCentre = 9.44
 export const artworkCentre = 8.16
 export const maxWindowAngle = .94
 export const doorSign = key => key==='DOOR.04'||key==='DOOR.06'||key==='DOOR.10'?-1:1
+export const lobbyDoors = new Set(['DOOR.01','DOOR.02','DOOR.10','DOOR.12'])
+
+// Project an indexed part at full opening into the horizontal X/Z plane.
+export function swungBounds(key,[x,north],{a,b,c,d}){
+ const angle=doorSign(key)*Math.PI*.495
+ const cos=Math.cos(angle),sin=Math.sin(angle)
+ const u=(a+c)/2-x,v=(b+d)/2+north
+ const X=x+cos*u+sin*v,Z=-north-sin*u+cos*v
+ const w=(Math.abs(cos)*(c-a)+Math.abs(sin)*(d-b))/2
+ const l=(Math.abs(cos)*(d-b)+Math.abs(sin)*(c-a))/2
+ return {a:X-w,c:X+w,b:Z-l,d:Z+l}
+}
 export const ease = t => t*t*(3-2*t)
 const clamp = t => Math.min(1,Math.max(0,t))
 
