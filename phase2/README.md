@@ -44,7 +44,7 @@
 
 ## 课堂演示
 
-[11 分钟讲解与评分项复核](../docs/atrium-review/DEMO.md)。在本地网址后加 `demo.html` 可逐段打开。需要断网展示时，安装依赖后运行 `npm run offline`，把整个 `dist/offline/` 复制到演示机，双击其中的 `demo.html`。再次运行普通构建会刷新 `dist/`，建议最后生成离线版。
+[六人答辩流程与评分项复核](../docs/atrium-review/DEMO.md)。[12 页技术汇报](../docs/atrium-review/Atrium-Demo.pptx)和[六张主讲卡](../docs/atrium-review/Atrium-Speakers.pdf)对应 11 分 30 秒演示。在本地网址后加 `demo.html`，按发言顺序打开六个入口，另有两项备用演示。需要断网展示时，安装依赖后运行 `npm run offline`，把整个 `dist/offline/` 复制到演示机，双击其中的 `demo.html`。再次运行普通构建会刷新 `dist/`，建议最后生成离线版。
 
 ## 本地运行
 
@@ -98,7 +98,7 @@ npm run dev
 | `npm run thumbs` | 用当前场景重绘 25 张缩略图并重新构建 |
 | `npm test` | 重跑几何检查并构建，检查机位、远山接缝、楼梯、热厨、房间通行、隐私遮挡、移动端布局及试算记录导入导出 |
 | `npm run test:course` | 在构建后独立打开各模块，验证实际点选、状态和 1080p 主相机帧率。测试时关闭其他图形程序 |
-| `npm run test:offline` | 在生成离线版后，断网打开演示页的 8 个入口，检查回退及夏至棚影 |
+| `npm run test:offline` | 在生成离线版后，断网检查六段演示、两个备用入口、返回目录及夏至棚影 |
 | `npm run test:tour` | 在构建后检查住户动作、四类设备、生活模式、自动漫游和上下床 |
 
 浏览器联动指标为课程演示数据。建筑分析页依赖可调假设，工程验证所缺的数据和使用限制见[复核记录](../docs/atrium-review/README.md)。
