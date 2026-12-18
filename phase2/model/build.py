@@ -262,11 +262,16 @@ for x in (-5.69,5.69):
 group('B0 Upper floor')
 frame(9.68,-1.22,3.4,7.56,15.56)
 frame(0,4.55,3.4,11.8,2.9)
-frame(-9.74,-1.27,3.4,7.68,15.66)
+# Align the west enclosure with the ground-floor exterior walls.
+# Keep only an eave beyond it and an open terrace over the south edge.
+frame(-9.58,-1.33,3.4,7.36,15.30)
 guard(9.62,-8.85,3.8,7.31)
 for x in (6.05,13.23):guard(x,-7.445,3.8,2.74,True)
-guard(-13.46,2.595,3.8,7.57,True)
-guard(-9.76,6.38,3.8,7.36)
+# West, south and short atrium return. End the east guard at the wall.
+guard(-12.93,-5.037,3.8,7.294,True)
+guard(-9.555,-8.72,3.8,6.822)
+guard(-6.18,-6.762,3.8,3.844,True)
+B('Guard return',-6.14,-4.8,4.415,.08,.08,1.23,'dark')
 guard(-.95,3.143,3.8,9.97)
 group('B1 Upper walls')
 line(-6,13,5.9,[(-4.83,4.84,1.37),(7.13,11.78,2.58)])
@@ -624,11 +629,11 @@ def planter(x,y,z,w,d):
   k=R(.198,.434)
   ball(x+R(-.459,.459)*w,y+R(-.411,.411)*d,z+.627+sin(i*1.437)*.071,k,k*.959,k*1.38,random.choice(['fern','sage','pine','leaf']),'Shrub',2)
 group('B5 Sky lounge')
-# The north garden keeps two low planting beds meeting end-to-end.
+# Low planting beds return around the south-west corner of the terrace.
 # Its own random stream leaves the original courtyard planting unchanged.
 def roof_garden():
  rng=random.Random(175)
- for x0,x1,y0,y1 in [(-12.61,-11.99,-.83,4.85),(-12.61,-7.22,4.85,5.47)]:
+ for x0,x1,y0,y1 in [(-12.06,-11.44,-7.23,-1.84),(-12.06,-7.16,-7.85,-7.23)]:
   x,y=(x0+x1)/2,(y0+y1)/2
   B('Garden bed',x,y,3.932,x1-x0,y1-y0,.264,'stone',.017)
   B('Soil',x,y,4.067,x1-x0-.086,y1-y0-.086,.018,'earth',.005)
@@ -640,7 +645,7 @@ roof_garden()
 for _ in range(100):
  R(.198,.434);R(-.459,.459);R(-.411,.411);random.choice(['fern','sage','pine','leaf'])
 group('B6 Garden plants')
-plant(-11.456,3.745,0,2.32)
+plant(-10.811,-2.403,0,2.06)
 for x in (7.466,11.612):plant(x,-8.079,0,1.43)
 shift(dz=3.8)
 group('F Pool')
@@ -703,15 +708,18 @@ for i in range(27):
  x=R(-36,36);y=R(15,24);h=R(4,9)
  ball(x,y,1.83,3.965,3.49,h,random.choice(['pine','fern','leaf']),'Crown',2)
 group('B7 Outdoor bath')
-lathe('Cedar plunge',-9.704,2.641,3.8,[(1.348,1.348,0),(1.349,1.349,.729),(1.308,1.308,.796),(1.172,1.172,.796),(1.132,1.132,.14)],'nut',64)
-C(-9.704,2.641,4.265,1.159,.473,'sea')
-for z in (3.922,4.393,4.564):ring(-9.704,2.641,z,1.348,.023,'gold')
+spa_x,spa_y=-9.49,-5.14
+lathe('Cedar plunge',spa_x,spa_y,3.8,[(1.348,1.348,0),(1.349,1.349,.729),(1.308,1.308,.796),(1.172,1.172,.796),(1.132,1.132,.14)],'nut',64)
+C(spa_x,spa_y,4.265,1.159,.473,'sea')
+for z in (3.922,4.393,4.564):ring(spa_x,spa_y,z,1.348,.023,'gold')
 # Timber steps and a hand grip on the dry approach to the roof pool.
-for y,h in ((.64,.97),(1.303,1.30)):
- C(-10.598,y,3.8+h/2,.028,h,'stainless','Spa post')
-strip_handle=((-10.598,.64,4.77),(-10.598,1.303,5.10))
-rod(*strip_handle,.032,'teak')
-for i in range(2):B('Spa step',-9.704,.744+i*.346,3.904+i*.104,1.63,.345,.208+i*.208,'teak',.032)
+rail=[]
+for offset,h in ((2.001,.97),(1.338,1.30)):
+ x,y=spa_x-.894,spa_y+offset
+ C(x,y,3.8+h/2,.028,h,'stainless','Spa post')
+ rail.append((x,y,3.8+h))
+rod(*rail,.032,'teak')
+for i in range(2):B('Spa step',spa_x,spa_y+1.897-i*.346,3.904+i*.104,1.63,.345,.208+i*.208,'teak',.032)
 group('B8 Suite detail')
 for i in range(22):
  B('Walnut fluting',12.763,-3.899+i*.181,5.494,.067,.129,3.386,'nut',.011)
@@ -995,7 +1003,7 @@ for idx,door in enumerate(sorted(leaves,key=lambda a:(child_door_id(a),*world[a]
  if number!=9:
   p[u]+=.005 if (right or reverse_single) else -.005
   p[1-u]+=-.056 if number in (1,3,4,12) else .056
- device(f'DOOR.{number:02d}',{12:'儿童房夜间门',10:'儿童房学习区门',9:'主卫移门',8:'健身房门',2:'共用卫生间门',1:'客房门'}.get(number,'门扇铰链'),p,'Access')
+ device(f'DOOR.{number:02d}',{3:'家庭书房双门南扇',4:'家庭书房双门北扇',12:'儿童房夜间门',10:'儿童房学习区门',9:'主卫移门',8:'健身房门',2:'共用卫生间门',1:'客房门'}.get(number,'门扇铰链'),p,'Access')
  marks=[o for o in fittings if min(leaves,key=lambda a:(world[a]-o.location).length)==door]
  front=(abs(y-5.9)<.05 and x<2.85 and not vert)
  if front:

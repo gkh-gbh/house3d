@@ -29,7 +29,7 @@ function windowOf(part) {
   } else if (col === 'B1 Upper walls') {
     if (lateral) {
       // Across the void the two rooms face in opposite directions.
-      const study = x<0 && z>1.29
+      const study = x<0 && z<1.29
       normal.x = x>10 || study ? 1 : -1
       room = x<0 ? (study?'家庭书房':'客餐厅') : x<10 ? '主卧中庭窗' : z<0?'主卫':'主卧外窗'
     } else {
@@ -39,7 +39,7 @@ function windowOf(part) {
   } else if (col === 'B9 Library') {
     room = '家庭书房'
     if (lateral) normal.x = x < -9.6 ? -1 : 1
-    else normal.z = z < 5 ? -1 : 1
+    else normal.z = z < 0 ? -1 : 1
   } else return
   return {center,normal,zone:rooms.indexOf(room)}
 }
@@ -259,7 +259,7 @@ export function installPrivacy(batches,uniforms,redraw) {
   const status = panel.querySelector('output')
   const controls = panel.querySelectorAll('[data-mode]')
   const preferences = new Float32Array(rooms.length)
-  // Block the direct sightline from the study across the atrium on entry.
+  // Screen the bed from the western terrace across the atrium on entry.
   preferences[rooms.indexOf('主卧中庭窗')] = 1
   let override,scene='',dirty=true
   const linked = {

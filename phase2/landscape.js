@@ -1,15 +1,70 @@
 import * as T from 'three'
 
+function elevation(x,z){
+ const r=Math.hypot(x,z)
+ const {smoothstep}=T.MathUtils
+ const fold=(scale,phase)=>Math.sin(x*scale+phase)*Math.cos(z*scale*.79-phase)
+ const relief=fold(.064,2.4)*.51+fold(.112,1)*.29+fold(.24,4)*.14+fold(.51,2)*.06
+ const rise=smoothstep(r,37,110)
+ return -.69-.42*smoothstep(r,21,33)+rise*(6.1+7.4*relief+1.9*Math.sin(.12*r+.048*x))
+}
+
+// The inner ring is buried in the estate lawn, outside the excavated pool.
+// Build relief in world space so a high or off-centre camera sees parallax.
+function foothills(dusk,sky){
+ const geometry=new T.RingGeometry(19.6,236,256,64).rotateX(-Math.PI/2)
+ const points=geometry.attributes.position
+ for(let i=0;i<points.count;i++){
+  points.setY(i,elevation(points.getX(i),points.getZ(i)))
+ }
+ geometry.computeVertexNormals()
+ const material=new T.ShaderMaterial({
+  uniforms:{dusk},
+  vertexShader:`varying vec3 wp,n;
+   void main(){
+    wp=position;n=normal;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:sky+`
+   uniform float dusk;
+   varying vec3 wp,n;
+   void main(){
+    float radius=length(wp.xz);
+    float field=.49*grain(wp.xz*3.)+.23*grain(wp.xz*.59)+.28*grain(wp.xz*71.);
+    vec3 lawn=mix(vec3(.014,.042,.029),vec3(.071,.159,.075),field)*mix(1.,.49,dusk);
+    float groves=mountain(wp.xz*.087)+.16*(field-.5);
+    float slope=dot(normalize(n),normalize(vec3(-.73,.75,.42)));
+    vec3 wood=mix(vec3(.017,.060,.058),vec3(.101,.19,.092),groves);
+    wood*=(.54+.72*slope)*mix(1.,.4,dusk);
+    vec3 land=mix(lawn,wood,smoothstep(26.,56.,radius));
+    vec3 mist=mix(vec3(.13,.225,.283),vec3(.061,.043,.067),dusk);
+    land=mix(land,mist,smoothstep(32.,155.,radius)*.75);
+    // Use the sky shader itself at the rim, not a fixed fog colour.
+    if(radius>113.){
+     vec3 viewRay=normalize(wp-cameraPosition);
+     land=mix(land,atmosphere(viewRay,dusk),smoothstep(113.,212.,radius));
+    }
+    gl_FragColor=vec4(land,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ })
+ const mesh=new T.Mesh(geometry,material)
+ mesh.name='Foothills'
+ return mesh
+}
+
 // Deterministic landscape. World units are metres, with Y up. No texture downloads.
-export function landscape(scene,items,dusk,time){
+export function landscape(scene,items,dusk,time,sky){
  const group=new T.Group()
  group.name='Botanical garden'
+ group.add(foothills(dusk,sky))
  scene.add(group)
  const pots=items.filter(p=>p.name.split('.')[0]==='Planter')
  // Degenerate superseded proxy faces in place, keeping every picking index intact.
  for(const p of items){
   const n=p.name.split('.')[0]
-  if(!['Crown','Ridge','Shrub','Cypress','Leaf'].includes(n)
+  if(!['Setting','Crown','Ridge','Shrub','Cypress','Leaf'].includes(n)
     && !(p.col==='E Landscape'&&n==='Column')
     && !(n==='Stem'&&p.mat==='fern'&&pots.some(q=>p.lo.y>q.lo.y&&p.lo.y<q.hi.y+.03&&p.lo.x>q.lo.x-.3&&p.lo.x<q.hi.x+.3&&p.lo.z>q.lo.z-.3&&p.lo.z<q.hi.z+.3)))continue
   const ix=p.mesh.geometry.index
@@ -82,10 +137,10 @@ export function landscape(scene,items,dusk,time){
     Object.assign(s.uniforms,{dusk,clockTime:time})
     s.vertexShader='uniform float dusk,clockTime; attribute float glow;\n'+s.vertexShader.replace('#include <begin_vertex>',`
      #include <begin_vertex>
-     float fog=smoothstep(15.,58.,length(position.xz));
+     float fog=smoothstep(20.,83.,length(position.xz));
      vColor*=mix(vec3(1.12,1.11,1.14),vec3(.73,.64,.63),dusk);
      vColor+=vec3(1.,.52,.15)*glow*dusk;
-     vColor=mix(vColor,mix(vec3(.48,.62,.79),vec3(.19,.149,.19),dusk),fog*.86);
+     vColor=mix(vColor,mix(vec3(.19,.31,.37),vec3(.071,.057,.09),dusk),fog*.78);
      ${card?'transformed.x+=.029*fract(uv.y*2.)*sin(clockTime*1.27+position.z*.86+position.x*.68);':''}
     `)
    }
@@ -115,10 +170,10 @@ export function landscape(scene,items,dusk,time){
   }
  }
  function tree(x,z,h,w,far){
-  const y=far?-1:-.66
+  const y=far?elevation(x,z):-.66
   const X=x+R(-.27,.27),Z=z+R(-.3,.3)
   const bark=colour(0x675544)
-  rod(x,y,z,X,y+h*.45,Z,.032*h,.016*h,bark,far?0:.36)
+  rod(x,y-.65,z,X,y+h*.45,Z,.032*h,.016*h,bark,far?0:.36)
   const tone=mix(0x6a8046,0x2e5f4d)
   for(let i=0;i<(far?5:8);i++){
    const a=i*2.4+R(-.32,.32),t=i/(far?5:8)
@@ -247,6 +302,16 @@ export function landscape(scene,items,dusk,time){
   s.vertexShader='uniform float dusk; attribute float lamp;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor.a*=mix(1.,dusk,lamp);')
  }
  const aura=new T.Mesh(overlay,overlayMat);aura.name='Path lighting';group.add(aura)
+ // Scattered stands break up the pale mid-distance. Keep the central
+ // south sightline open and the original courtyard planting deterministic.
+ for(let i=0;i<30;i++){
+  const a=tau*(i+R(.1,.9))/30,r=R(53,94),n=Math.floor(R(4,11))
+  for(let j=0;j<n;j++){
+   const x=r*sin(a)+R(-9,9),z=r*cos(a)+R(-5,5)
+   if(z>0&&Math.abs(x)<z*.23)continue
+   tree(x,z,R(3.5,7.4),R(2.3,4.7),true)
+  }
+ }
  solid.finish();leaves.finish()
  return group
 }

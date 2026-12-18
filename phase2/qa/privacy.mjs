@@ -117,6 +117,12 @@ try {
       if(coated){
         const zone=film.geometry.attributes.pane.getZ(index)
         if(library&&zone!==11)throw Error('书房窗未独立分区')
+        // The north panes enclose the study. South of its partition the
+        // same wall belongs to the living room facing the outdoor terrace.
+        if(part.col==='B1 Upper walls'&&Math.abs(part.lo.x+6)<.1&&part.hi.z-part.lo.z>.1){
+          const room=part.hi.z<=1.39?11:0
+          if(zone!==room)throw Error('中庭西侧玻璃分区错误 '+part.name)
+        }
         if(zone===10)atrium++
         if(zone===11)study++
         active++

@@ -21,7 +21,7 @@ const views=[
  ['儿童卧室','一层',[-11.49,1.63,7.33],[-10.35,1.23,2.9],69],
  ['家庭影院','一层',[6.53,1.66,7.24],[10.58,1.28,1.06],60],
  ['主人套房','二层',[7.98,5.36,5.38],[11.58,4.98,2.35],65],
- ['空中花园','二层',[-7.42,5.43,-4.49],[-10.16,4.61,.67],71],
+ ['空中花园','二层',[-6.98,5.43,2.19],[-9.71,4.69,5.39],76],
  ['池畔露台','户外',[5.21,1.27,18.61],[-1.49,3.17,4.75],59],
  ['衣帽间','二层',[7.98,5.43,-.72],[8.86,5.12,-3.37],72],
  ['主卫干区','二层',[11.65,5.43,-.76],[10.05,5.01,-2.28],74],
@@ -31,7 +31,7 @@ const views=[
  ['中式热厨','一层',[-4.72,1.63,-3.94],[-.92,1.22,-4.79],76],
  ['入户平台','户外',[2.86,1.49,-12.9],[2.86,1.58,-5.9],52],
  ['健身房','一层',[6.65,1.63,-1.35],[11.8,1.12,-3.58],69],
- ['家庭书房','二层',[-6.96,5.43,2.33],[-10.59,5.04,5.42],76],
+ ['家庭书房','二层',[-7.02,5.43,-3.86],[-10.37,4.93,-1.36],77],
  ['儿童书房','一层',[-10.34,1.63,5.12],[-6.57,1.16,6.39],66],
  ['C形操作台','一层',[.87,1.63,-2.93],[-3.44,1.14,-4.29],71],
  ['影院通道','一层',[6.83,1.63,4.28],[7.98,1.35,-.25],68],
@@ -39,7 +39,7 @@ const views=[
  ['窗边书架','一层',[-9.34,1.63,5.29],[-12.58,1.02,5.95],70],
  ['餐厨衔接','一层',[1.94,1.63,.08],[-2.42,1.37,-3.2],74],
  ['花园入口','二层',[-7.57,5.43,-1.92],[-7.57,5.12,3.6],73],
- ['南窗阅读','二层',[-11.99,5.43,6.05],[-7.99,4.83,7.92],74]
+ ['南窗阅读','二层',[-11.77,5.43,-1.92],[-10.37,4.86,1.16],76]
 ]
 const orbit=new OrbitControls(camera,canvas)
 orbit.enableDamping=false;orbit.minDistance=.36;orbit.maxDistance=64;orbit.maxPolarAngle=Math.PI*.492
@@ -48,7 +48,7 @@ let mode='orbit',floor=1,index=0,dusk=true,selected=null,drag=null,yaw=0,pitch=0
 const cutHeight=()=>Number($('#height').value)+(floor===1?0:3.8)
 function notice(msg){clearTimeout(toast);$('#notice').textContent=msg;$('#notice').hidden=false;toast=setTimeout(()=>$('#notice').hidden=true,2500)}
 const kitchen=kitchenControls(scene,doors,notice)
-const roomGroups=[[3,17,21,20,12,11],[4,19,15],[13,18,22],[6,23,16,24]]
+const roomGroups=[[3,17,21,20,12,11],[4,19,15],[13,18,22],[16,24,23,6]]
 function toggleVent(){
  const data=doors.get('CHILD.VENT').userData
  data.manual=!data.manual
@@ -270,7 +270,7 @@ for(const b of document.querySelectorAll('[data-code]')){
 }
 const category={Access:'通行设施',Safety:'安全设施',Comfort:'舒适环境',Smart:'智慧家居',Green:'绿色能源',Home:'生活家电'}
 const rooms={A0:'一层地面',A1:'建筑围护',A2:'楼梯',A3:'会客厅',A4:'中式热厨',A5:'餐厅',A6:'壁炉',A7:'儿童卧室与书房',A8:'次卧',A9:'书房',AA:'共用客卫',AB:'影音室',AC:'健身房',B0:'二层连廊',B1:'二层围护',B2:'主人套房',B3:'衣帽间',B4:'主卫',B5:'空中花园',B6:'家庭书房阅读角',B7:'露天泡池',B8:'卧室陈设',B9:'家庭书房',C:'屋顶',D:'吊灯',E:'景观',F:'庭院泳池',Home:'生活陈设',Site:'入户坡道'}
-const labels={'Library bookcase':'整墙书柜','Library bench':'南窗长座','Library book':'藏书','Library table':'家庭共读桌','Library glazing':'书房玻璃','Library wall':'书房墙体','Library pendant':'共读桌吊灯','Library chair':'阅读椅','Library shelf':'书架层板','Library writing pad':'书写垫','Library seat':'窗边坐垫',Wall:'墙体',Pane:'落地玻璃',Glazing:'窗玻璃',Mullion:'窗框',Limestone:'石材地面',Foundation:'基础',Screen:'影院屏幕',Table:'餐桌',Counter:'厨房操作台',Footboard:'软包床尾板',Duvet:'床品',Carpet:'地毯',Pillow:'枕头','Child bed':'儿童床','Child wardrobe':'滑门衣柜','Child bookcase':'靠墙书柜','Child desk':'儿童书桌','Child chair':'学习椅','Child quilt':'儿童床','Child rug':'游戏地毯',Speaker:'壁挂音响','Kitchen glass':'中厨固定玻璃',Hob:'双眼灶','Wet sink':'厨房水槽',Soffit:'木饰面檐底','Ivory cornice':'浅色檐口',Daybed:'休闲沙发',Upholstery:'沙发座垫',Cushion:'靠垫',Crown:'景观树',Deck:'木平台',Ipe:'露台木地板',Balustrade:'护栏',Parasol:'遮阳伞',Clerestory:'高窗',Slate:'电视屏幕',Cabinet:'橱柜',Bath:'浴缸'}
+const labels={'Library bookcase':'整墙书柜','Library bench':'南窗长座','Library book':'藏书','Library table':'家庭共读桌','Library glazing':'书房玻璃','Library wall':'书房墙体','Library pendant':'共读桌吊灯','Library chair':'阅读椅','Library shelf':'书架层板','Library writing pad':'书写垫','Library seat':'窗边坐垫',Wall:'墙体',Pane:'落地玻璃',Glazing:'窗玻璃',Mullion:'窗框',Limestone:'石材地面',Foundation:'基础',Screen:'影院屏幕',Table:'餐桌',Counter:'厨房操作台',Footboard:'软包床尾板',Duvet:'床品',Carpet:'地毯',Pillow:'枕头','Child bed':'儿童床','Child wardrobe':'滑门衣柜','Child bookcase':'靠墙书柜','Child desk':'儿童书桌','Child chair':'学习椅','Child quilt':'儿童床','Child rug':'游戏地毯',Speaker:'壁挂音响','Kitchen glass':'中厨固定玻璃',Hob:'双眼灶','Wet sink':'厨房水槽',Soffit:'木饰面檐底','Ivory cornice':'浅色檐口',Daybed:'休闲沙发',Upholstery:'沙发座垫',Cushion:'靠垫',Crown:'景观树',Deck:'木平台',Ipe:'露台木地板','Cedar plunge':'花园木泡池','Spa step':'泡池踏步','Spa post':'泡池扶手立柱','Garden bed':'花槽',Balustrade:'护栏',Parasol:'遮阳伞',Clerestory:'高窗',Slate:'电视屏幕',Cabinet:'橱柜',Bath:'浴缸'}
 let highlight
 const tint=new T.MeshBasicMaterial({color:0xffc478,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
 function pick(e){
@@ -320,8 +320,11 @@ function pick(e){
  $('#info').hidden=false
 }
 
+const studyEntry=['DOOR.03','DOOR.04']
+const studyPanels=[]
 function prepare(){
  colliders=items.filter(solid)
+ for(const p of items)if(studyEntry.includes(p.id))studyPanels.push(p)
  // Nearby doors share a lobby. Derive their approach zones from the closed
  // panels so that walking past one door does not open all the other rooms.
  for(const {id,name,lo,hi} of items){
@@ -340,7 +343,7 @@ function nextFloor(x,z){
  }
  if(foot>.24&&!up)return null
  if(up){
-  if(!(x>=6&&x<=13.2&&z>=-6&&z<=8.81||x<=-6&&x>=-13.45&&z>=-6.34&&z<=8.87||Math.abs(x)<=6&&z<=-3.125&&z>=-5.94))return null
+  if(!(x>=6&&x<=13.2&&z>=-6&&z<=8.81||x<=-6&&x>=-12.97&&z>=-6&&z<=8.73||Math.abs(x)<=6&&z<=-3.125&&z>=-5.94))return null
   return 3.8
  }
  if(z< -5.99&&x>1.98&&x<3.73&&z> -17.98)return rampLevel(z)
@@ -353,6 +356,13 @@ function move(x,z){
  if(h===null)return
  if(h<1&&kitchen.blocked(x,z))return
  if(h>3){
+  // Walk collision follows the two leaves into the room as they rotate.
+  for(const {id,lo,hi} of studyPanels){
+   const hinge=doors.get(id),o=hinge.position
+   const a=hinge.rotation.y,c=Math.cos(a),s=Math.sin(a)
+   const u=o.x+(x-o.x)*c-(z-o.z)*s,v=o.z+(x-o.x)*s+(z-o.z)*c
+   if(u>lo.x-.142&&u<hi.x+.142&&v>lo.z-.142&&v<hi.z+.142)return
+  }
   const {position}=doors.get('DOOR.13')
   if(Math.abs(z-position.z)<.18&&Math.abs(x-position.x)<.94)return
  }
@@ -424,15 +434,20 @@ function updateDoors(dt){
   const personActive=mode==='person'||(mode==='lab'&&actor.man.visible)
   const portal=d.userData.portal
   const vent=key==='CHILD.VENT'
-  const near=vent?false:portal
+  const entry=studyEntry.includes(key)
+  const visitor=personActive?actor.state:camera.position
+  const upstairs=personActive?visitor.h>3:mode==='walk'&&foot>3
+  // Open the pair together. On the return trip the leaves swing towards the
+  // visitor, so allow a full stroke before a runner reaches either handle.
+  const near=entry?upstairs&&Math.abs(visitor.x-origin.x)<2.48&&Math.abs(visitor.z+4.355)<1.94:vent?false:portal
    ? (personActive?actor.state.h<1:mode==='walk'&&foot<1)&&approachingDoor(portal,d.userData.open)
    : personActive?origin.distanceTo(actor.man.position)<1.982:mode==='walk'&&origin.distanceTo(camera.position)<2.46
   if(!near&&d.userData.near)d.userData.manual=undefined
   d.userData.near=near
   let wanted=Number(d.userData.manual??near)
+  if(entry&&near&&(personActive||Math.abs(visitor.x-origin.x)<1.03))wanted=1
   if(key==='DOOR.13'){
-   const p=personActive?actor.state:camera.position
-   const upstairs=personActive?p.h>3:mode==='walk'&&foot>3
+   const p=visitor
    // Keep the full sliding track clear, even when the visitor stops halfway.
    if(upstairs&&Math.abs(p.z-origin.z)<.32&&Math.abs(p.x-origin.x)<1.05)wanted=1
   }

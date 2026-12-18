@@ -210,11 +210,20 @@ check('主卫浴缸与衣帽间', () => {
 })
 check('花园与家庭书房', () => {
   const garden = name => ofType(name).filter(p => p.group === 'B5 Sky lounge')
-  const [north,west] = expectCount(garden('Garden bed'),2,'转角花槽').sort((a,b)=>a.center.z-b.center.z)
-  assert(Math.abs(north.box.max.z-west.box.min.z)<epsilon)
-  const planters = bounds([north,west])
+  const [west,south] = expectCount(garden('Garden bed'),2,'转角花槽').sort((a,b)=>a.center.z-b.center.z)
+  assert(Math.abs(west.box.max.z-south.box.min.z)<epsilon)
+  const planters = bounds([south,west])
   const rails = ofType('Balustrade').filter(p => p.mat === 'dark' && p.center.x < -6)
-  const setbacks = expectCount(rails,2,'花园栏杆基座').map(p=>p.box.distanceToPoint(planters.min))
+  const corner = v(planters.min.x,planters.min.y,planters.max.z)
+  const setbacks = expectCount(rails,3,'花园三侧栏杆基座').map(p=>p.box.distanceToPoint(corner)).sort((a,b)=>a-b).slice(0,2)
+  const walls = bounds(ofType('Library wall'))
+  const slab = ofType('Foundation').find(p=>p.center.x < -6).box
+  const bath = single('Cedar plunge')
+  assert(walls.min.x>=slab.min.x-epsilon && walls.min.z>=slab.min.z-epsilon && walls.max.z<=slab.max.z,'书房超出一层西翼轮廓')
+  assert(bath.box.min.z>walls.max.z && bath.box.max.z<slab.max.z && bath.box.min.x>slab.min.x && bath.box.max.x<slab.max.x)
+  assert(bath.box.max.z<south.box.min.z && bath.box.min.x>west.box.max.x,'泡池侵入花槽')
+  assert(ofType('Spa step').every(p=>p.box.max.z < bath.box.min.z && p.box.min.z>walls.max.z),'台阶应朝向书房')
+  for(const p of [west,south,bath,...ofType('Spa step')])floorGap(p,floors)
   assert(Math.min(...setbacks) > .81 && bounds(garden('Soil')).max.y < 4.08)
   const shelves = expectCount(ofType('Library shelf'),24,'书房层板')
   const books = expectCount(ofType('Library book'),180,'书房藏书')
@@ -400,7 +409,7 @@ check('梯段两侧防护', () => {
 })
 check('阳台与连廊栏板', () => {
   const rails = ofType('Balustrade')
-  const caps = expectCount(rails.filter(p => p.mat === 'gold'), 7, '栏杆压顶（含主卧低窗）')
+  const caps = expectCount(rails.filter(p => p.mat === 'gold'), 8, '栏杆压顶（含主卧低窗）')
   const height = Math.min(...caps.map(p => p.box.max.y - 3.8))
   assert(height >= 1.2 - epsilon, '最低压顶距楼面 ' + mm(height) + ' mm')
   const glass = rails.filter(p => p.mat === 'glass')
@@ -417,7 +426,7 @@ check('阳台与连廊栏板', () => {
       assert(gap <= .11, cap.name + ' 压顶下方缺少连续填板')
     }
   }
-  return '7 段压顶（含主卧低窗），最低 ' + mm(height) + ' mm'
+  return '8 段压顶（含主卧低窗），最低 ' + mm(height) + ' mm'
 })
 
 function around(origin, rotation) {
@@ -593,10 +602,13 @@ for (const [label, eyes, targets, types] of surveys) {
   })
 }
 // Design review: unlike the corridor test, look across the void from the
-// family study at a seated person. Compare the current glazing with a local screen.
+// south garden at a seated person. Compare the current glazing with a local screen.
 // Report the baseline without requiring that exposed sightlines stay exposed.
-check('家庭书房→主卧坐姿（分区遮蔽）', () => {
-  const eyes = grid([-6.62],[-2.60,-3.20],5.35)
+for(const [name,eyes] of [
+  ['空中花园',grid([-6.62],[-2.60,-3.20],5.35)],
+  ['家庭书房',grid([-6.62],[1.11,-.53],5.35)],
+  ['泡池',grid([-9.49],[-4.9,-5.43],4.88)]
+])check(name+'→主卧坐姿（分区遮蔽）', () => {
   const opaque = parts.filter(p=>p.mat!=='glass')
   const west = ofType('Glazing').filter(p=>Math.abs(p.center.x-6)<.01 && p.center.z>0)
   expectCount(west,2,'主卧朝中庭的玻璃')

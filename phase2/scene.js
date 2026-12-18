@@ -59,7 +59,12 @@ scene.add(sun,sun.target,ambient)
 const interior={value:new T.Vector3(1,.89,.73)},focusLight={value:new T.Vector4(0,0,0,0)},dusk={value:1},cut={value:50},time={value:0}
 const sky=new T.Mesh(new T.SphereGeometry(315,38,23),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{dusk,cut},
- vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ // An infinite sky. Use the same world-space sightline as the outer hills,
+ // including when rendering from the pool's virtual reflection camera.
+ vertexShader:`varying vec3 ray;void main(){
+  ray=position;
+  gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
+ }`,
  fragmentShader:noise+horizon+`
  varying vec3 ray;uniform float dusk,cut;
  void main(){
@@ -261,7 +266,7 @@ export async function load(){
   }
  }
  for(const [id,g] of actuators)if(id.startsWith('SMART.CURTAIN.'))prepareCurtain(g)
- garden=landscape(scene,items,dusk,time);styling=decor(scene,items,dusk,time);styling.add(haloes(items,dusk,interior))
+ garden=landscape(scene,items,dusk,time,noise+horizon);styling=decor(scene,items,dusk,time);styling.add(haloes(items,dusk,interior))
  privacy=installPrivacy(batches,{cut,dusk,noise,horizon},()=>draw(performance.now()))
  setLayer(0);lighting(true)
 }

@@ -69,6 +69,17 @@ try {
   return tour.camera.position.z
  })
  assert(z< -1.3,'影院到健身房通道受阻')
+ // Approach from the existing upstairs gallery with the garden shut.
+ await page.evaluate(()=>tour.teleport(-3.1,3.8,-4.355))
+ const entry=await page.evaluate(()=>{
+  for(let k=0;k<150;k++){
+   tour.updateDoors(1/60)
+   tour.move(tour.camera.position.x-.03,-4.355)
+  }
+  return {x:tour.camera.position.x,doors:['03','04','13'].map(id=>tour.doors.get('DOOR.'+id).userData.open)}
+ })
+ assert(entry.x< -7.5,'连廊到家庭书房通道受阻')
+ assert.deepEqual(entry.doors,[1,1,0])
  await shot('studyDoor','花园入口')
  await waitDoor('DOOR.13',0)
  await page.keyboard.down('w')
