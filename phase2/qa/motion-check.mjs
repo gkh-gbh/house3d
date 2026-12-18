@@ -15,8 +15,8 @@ const byId=id=>parts.filter(p=>p.id===id)
 // Separating-axis test for upright rotated prisms. Check the hinge stile,
 // door panel, veneers and fittings together, including the parented lock.
 const swingAngle=new Map()
-for(let n=1;n<=8;n++){
- const id='DOOR.0'+n
+for(const n of [1,2,3,4,5,6,7,8,10]){
+ const id='DOOR.'+String(n).padStart(2,'0')
  assert.ok(byId(id).some(p=>p.name.startsWith('Pivot')),id+' missing')
  swingAngle.set(id,doorSign(id)*Math.PI*.495)
 }
@@ -82,9 +82,9 @@ const at=(p,t)=>{
 const frames=[-1,1].map(d=>({
  name:'artwork',box:new T.Box3().setFromCenterAndSize(V(artworkCentre+.345*d,5.44,-.128),V(.646,1.028,.064))
 }))
-const solid=parts.filter(p=>/^(Jamb|Wall|Mullion|Pane|Glazing|Glass keypad)(\.|$)/.test(p.name))
+const solid=parts.filter(p=>/^(Jamb|Wall|Mullion|Pane|Glazing|Kitchen frame|Kitchen glass|Kitchen track|Kitchen lintel|Island|Marble|Glass keypad)(\.|$)/.test(p.name))
 const patio=['COMFORT.PATIO.W','COMFORT.PATIO.E']
-for(const id of ['DOOR.09','SUITE.SLIDE',...patio]){
+for(const id of ['DOOR.09','DOOR.11','SUITE.SLIDE',...patio]){
  const moving=byId(id)
  assert.ok(moving.length,id+' missing')
  for(const p of moving){
@@ -133,7 +133,11 @@ function check(pts,panels,tag){
 }
 const frame=parts.filter(p=>/^(Wall|Jamb|Mullion|Rail)(\.|$)/.test(p.name)
  &&p.box.max.y>1&&p.box.min.y<2.8&&p.box.min.z<-5.75&&p.box.max.x>-4.7&&p.box.min.x<-1.35)
-for(const set of paths)for(const pts of set)check(pts,frame,'inlet')
+for(const set of paths)for(const pts of set) {
+ check(pts,frame,'inlet')
+ check(pts,[...parts.filter(p=>/^Kitchen (frame|glass|track|lintel)|^Extractor/.test(p.name)),
+  ...byId('DOOR.11').map(p=>({name:p.name,box:at(p,1)}))],'hot kitchen')
+}
 for(let i=0;i<=100;i++){
  const angle=maxWindowAngle*i/100
  const stage=breezeStage(angle,1)
@@ -148,4 +152,4 @@ for(let i=0;i<=100;i++){
  const leaves=patio.flatMap(byId).map(p=>({name:p.name,box:at(p,i/100)}))
  for(const pts of paths[breezeStage(maxWindowAngle,i/100)])check(pts,leaves,'outlet at '+i+'%')
 }
-console.log('D01–08 swing SAT, slide travel, curtain seam and ventilation paths passed (101 positions).')
+console.log('D01–08/10 swing SAT, slide travel, curtain seam and ventilation paths passed (101 positions).')

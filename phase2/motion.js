@@ -3,11 +3,12 @@
 export const suiteCentre = 9.44
 export const artworkCentre = 8.16
 export const maxWindowAngle = .94
-export const doorSign = key => key==='DOOR.04'||key==='DOOR.06'?-1:1
+export const doorSign = key => key==='DOOR.04'||key==='DOOR.06'||key==='DOOR.10'?-1:1
 export const ease = t => t*t*(3-2*t)
 const clamp = t => Math.min(1,Math.max(0,t))
 
 export function slideOffset(key,t){
+ if(key==='DOOR.11')return [-1.945*ease(t),0]
  if(key==='DOOR.09'||key==='SUITE.SLIDE'){
   const bathroom=key==='DOOR.09'
   const out=ease(clamp(t/.2))
@@ -33,8 +34,10 @@ export function breezeStage(angle,patio){
 export function breezePath(i,stage){
  const x=[-4.25,-3.41,-2.63,-1.79][i]
  const h=1.75+.25*(i%2)
- const p=[[x,h,-5.52],[x+.18,1.8+i*.18,-4],[x+.86,1.48+i*.19,-2],
-  [x+1.62,1.58+i*.19,-.4],[x*.17,1.44+i*.27,2.3],[(i-1.5)*.09,1.48+i*.21,4.28]]
+ // Route the four streamlines through the open hot-kitchen doorway.
+ const u=-1.57+i*.346
+ const p=[[x,h,-5.52],[x,1.57+i*.18,-4.79],[u-.19,1.56+i*.19,-4.17],
+  [u,1.5+i*.19,-3.59],[u+.16,1.48+i*.19,-2.66],[u+.25,1.58+i*.19,-.4],[x*.17,1.44+i*.27,2.3],[(i-1.5)*.09,1.48+i*.21,4.28]]
  if(stage){
   // Air turns underneath the lower edge of the outward-opening top-hung sash.
   const a=stage*maxWindowAngle/5

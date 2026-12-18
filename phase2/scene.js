@@ -3,6 +3,9 @@ import {horizon,finishes,lightAtlas,tagSurfaces,haloes} from './atelier.js'
 import {landscape} from './landscape.js'
 import {decor} from './decor.js'
 import {suiteCentre,curtainStretch} from './motion.js'
+import {installPrivacy} from './privacy.js'
+export {privacyBlocks} from './privacy.js'
+let syncPrivacy
 let garden,styling
 const lights={value:null}
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -259,6 +262,10 @@ export async function load(){
  }
  for(const [id,g] of actuators)if(id.startsWith('SMART.CURTAIN.'))prepareCurtain(g)
  garden=landscape(scene,items,dusk,time);styling=decor(scene,items,dusk,time);styling.add(haloes(items,dusk,interior))
+ syncPrivacy=installPrivacy(batches,{cut,dusk,noise,horizon},()=>{
+  last='' // Refresh the cached pool reflection even if the camera is stationary.
+  draw(performance.now())
+ })
  setLayer(0);lighting(true)
 }
 export function lighting(eve){
@@ -301,6 +308,7 @@ export function setLayer(floor,level=floor===1?1.55:5.35){
  capWalls(floor,level);renderer.shadowMap.needsUpdate=true;last=''
 }
 export function draw(t){
+ syncPrivacy?.()
  const {x,y,z}=camera.position
  const upstairs=cut.value>10&&y>3.8&&y<7.2&&z<=.44&&z>=-5.8
  roomMirrors.forEach((m,i)=>m.visible=upstairs&&(i?x>9.73&&x<12.9:x>7.55&&x<9.53))

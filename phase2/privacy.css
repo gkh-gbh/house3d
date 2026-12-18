@@ -1,0 +1,78 @@
+/* Let the toolbar grow into the empty space next to the brand before it can
+   overlap the centered view modes. Portrait phones already have two rows. */
+@media (min-width:841px) and (min-height:561px){
+  body:not(.cinematic):not(.clean) header{
+    display:grid;grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr);gap:9px
+  }
+  header #modes{position:static;transform:none}
+  header .tools{justify-self:end}
+}
+.tools button#privacy{width:auto;padding:0 10px;gap:5px;font-size:13px}
+#privacy .eyeSlash{display:none}
+#privacy.protected{color:var(--gold)}
+#privacy.protected .eyeSlash{display:block}
+#privacy[aria-expanded=true]{background:var(--gold);color:#201c14}
+#privacyPanel{
+  position:fixed;z-index:6;right:3.65%;top:calc(3.6vh + 60px);width:min(336px,94vw);
+  max-height:calc(96.4dvh - 74px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+  background:linear-gradient(150deg,#192e31f2,#101b20f5);padding:13px 17px 16px
+}
+body.cinematic #privacyPanel{display:none}
+#privacyPanel .windowTitle,#privacyPanel .windowRow{display:flex;align-items:center}
+#privacyPanel .windowTitle strong{font-size:17px;font-weight:500;letter-spacing:.09em}
+#privacyPanel .windowTitle output{margin-left:auto;font-size:12px}
+#privacyPanel .windowTitle button{width:30px;height:30px;margin:0 -6px 0 7px;padding:0}
+#privacyPanel p{font-size:12px;color:#d9e0df;line-height:1.65;margin:5px 0 10px}
+#privacyPanel label{align-items:center;cursor:pointer;margin:0 0 13px;color:#fff;min-height:26px}
+#privacyPanel input{
+  appearance:none;width:36px;height:21px;border-radius:14px;padding:3px;background:#526164;
+  transition:background .18s;margin:0
+}
+#privacyPanel input::before{
+  content:'';display:block;width:15px;height:15px;border-radius:50%;background:#f2f7f4;
+  transition:transform .18s
+}
+#privacyPanel input:checked{background:var(--gold)}
+#privacyPanel input:checked::before{background:#253235;transform:translateX(15px)}
+#privacyPanel input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.windowRow{justify-content:space-between;gap:4px;font-size:13px}
+.windowRow + .windowRow{margin-top:5px}
+.windowRow[data-zone="-1"],.windowRow[data-zone="6"]{border-bottom:1px solid #fff2;padding-bottom:10px;margin-bottom:10px}
+.windowRow[data-zone="-1"] span{color:var(--gold);letter-spacing:.12em}
+.windowRow>div{width:70%;display:flex;padding:2px;background:#ffffff10;border-radius:20px}
+.windowRow button{flex:1;height:29px;padding:0;font-size:12px;border-radius:18px;color:#e0e5e4}
+.windowRow button[aria-pressed=true]{background:#4b6264;color:#fff}
+.windowRow[data-zone="-1"] button[aria-pressed=true],.windowRow button[aria-pressed=true]:not([data-mode="0"]){
+  background:var(--gold);color:#231f16
+}
+.windowRow button:disabled{opacity:.6;cursor:default}
+@media (max-width:840px), (max-height:560px){
+  #privacyPanel{top:68px;right:3vw;max-height:calc(100dvh - 78px)}
+}
+@media (max-width:560px) and (orientation:portrait){
+  #privacyPanel{
+    top:auto;left:50%;bottom:9px;transform:translateX(-50%);max-height:49dvh;
+    padding-top:0;scroll-padding-top:47px
+  }
+  #privacyPanel .windowTitle{
+    position:sticky;top:0;padding:7px 0;margin:0 -1px;z-index:1;background:#192d30
+  }
+}
+@media (max-width:425px){
+  header .tools{gap:1px}
+  header .tools i{display:none}
+  header .tools #day{font-size:12px;padding:0 4px}
+  header .tools button:not(#day){width:29px}
+  header .tools button#privacy{width:56px;padding:0;font-size:12px;gap:3px}
+}
+@media (max-width:365px), (max-height:560px) and (max-width:721px){
+  header #brand{display:none}
+  body header{justify-content:flex-end}
+}
+@media (max-height:560px) and (min-width:722px){
+  header nav#modes{left:0;transform:none}
+}
+@media (max-height:560px) and (max-width:721px){
+  header #modes{top:54px;left:50%;transform:translateX(-50%)}
+  #privacyPanel{top:8px;max-height:calc(100dvh - 16px)}
+}

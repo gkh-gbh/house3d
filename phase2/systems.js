@@ -13,7 +13,7 @@ const channels={
 const views={
  lounge:[[.55,1.63,5.45],[1.79,1.122,2.91],55],
  suite:[[7.66,5.48,3.67],[8.77,4.91,.95],55],
- hall:[[10.31,1.68,3.39],[8.18,1.12,2.00],62],
+ hall:[[9.55,1.68,2.15],[8.18,1.12,2.00],62],
  window:[[-3.49,1.72,-.94],[-2.43,1.9,-5.35],60],
  patio:[[.4,1.68,-.36],[0,1.57,4.86],67],
  solar:[[2.9,14.3,-21.3],[5.91,3.45,-3.44],49],
@@ -52,7 +52,7 @@ function ui(k,s){
  if(k==='comfort')return header('采光与通风','调整时间和窗扇开度，观察日影、气流与室内环境指标。')+
  choices('room',['厨房外窗','客厅露台'])+timeSlider(s)+range('opening','窗扇开度',0,100,5,s.window*100)+toggle('fan','机械新风')+
  metrics(['temp','温度','°C'],['rh','相对湿度','%'],['pm','PM2.5','μg/m³'])+status('wind','ach')+
- '<small>青色示意自然通风，蓝色示意机械送风。按 3 人居住估算，采用教学模型，未进行流体仿真。</small>'
+ '<small>演示时中厨移门开启，油烟机关闭。青色为自然通风，蓝色为机械送风。按 3 人估算，未进行流体仿真。</small>'
  if(k==='green')return header('光伏与储能','12 块光伏板 · 装机 6 kW · 储能 10 kWh')+
  choices('sky',['晴天','多云','阴天'])+timeSlider(s)+
  '<svg class="curve" viewBox="0 0 280 60"><path id="area" fill="#cffa7526"/><path id="trace" stroke="#b9ee8a" stroke-width="2" fill="none"/><circle id="sunPoint" r="4.5" fill="white"/></svg><div class="hours"><span>06:00</span><span>发电功率</span><span>20:00</span></div>'+
@@ -109,7 +109,7 @@ export function systems({actor,person,orbit,keys,notice}){
   }else if(!s.follow){
    if(room===0)point('客厅照明',[0,3.7,.3],'lamp')
    if(room===1)point('主卧窗帘',[9.4,5.78,5.49],'curtain')
-   if(room===2)point('影院投影',[10.43,2.78,.07],'cinema')
+   if(room===2)point('影院投影',[10.469,2.64,.07],'cinema')
    if(room===4)point('中央新风',[-1.46,3.1,-3.55],'fan','#74c7ff')
    if(room===3)point('入户双门',[2.9,2.27,-5.85],'entry')
   }

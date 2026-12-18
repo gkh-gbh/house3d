@@ -9,6 +9,12 @@ export const places=[
  {name:'主卫',p:[11.139,-2.697],f:1,face:3.04},
  {name:'空中花园',p:[-7.55,-.448],f:1,face:-1.19},
  {name:'入户门厅',p:[2.64,-4.32],f:0,face:0},
+ {name:'中式厨房',p:[-2.34,-4.35],f:0,face:2.3},
+ {name:'儿童房',p:[-10.92,4.14],f:0,face:Math.PI},
+ {name:'儿童书桌',p:[-8.12,5.48],f:0,face:Math.PI/2},
+ {name:'共用客卫',p:[-6.63,-3.51],f:0,face:-1.57},
+ {name:'健身房',p:[7.5,-1.96],f:0,face:2.25},
+ {name:'客房',p:[-8.5,-.54],f:0,face:-1.57},
 ]
 export const landings=[[4.95,4.11],[4.95,-4.18]]
 // The ground-floor hallway passes below the upper landing. Never snap up to it.
@@ -25,6 +31,8 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export function plan(blockers){
  const grids=[0,1].map(f=>{
   const boxes=blockers.filter(p=>p.hi.y>3.8*f+.29&&p.lo.y<3.8*f+1.72)
+  // Include the stair void in the exact segment test as well as the floor grid.
+  const sweep = f ? boxes : boxes.concat({lo:{x:3.83,z:-3.32},hi:{x:6,z:3.73},pad:0})
   function valid(x,z,margin=.235){
    if(f){
     if(!(x>=6&&x<=13.14&&z>=-5.91&&z<=8.67||x<=-6&&x>=-13.21&&z>=-6.1&&z<=8.62||Math.abs(x)<=6&&z<=-3.38&&z>=-5.77))return false
@@ -39,8 +47,8 @@ export function plan(blockers){
   function clear(a,b){
    // Sweep the expanded obstacles analytically so a smoothed diagonal cannot
    // clip a jamb between samples. Keep the grid checks for floor boundaries.
-   const dx=b[0]-a[0], dz=b[1]-a[1], pad=.218
-   for (const {lo,hi} of boxes) {
+   const dx=b[0]-a[0], dz=b[1]-a[1]
+   for (const {lo,hi,pad=.218} of sweep) {
     let near=0,far=1
     if (dx===0) { if(a[0]<=lo.x-pad||a[0]>=hi.x+pad) continue }
     else {
@@ -117,5 +125,7 @@ export function plan(blockers){
 }
 export function solid(p){
  const n=p.name.split('.')[0]
- return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Island|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Grand piano|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Keyboard|Stool|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
+ // Furniture and finishes omitted by the earlier room-only filter matter at shoulder height.
+ if (n==='Column' && (p.hi.x-p.lo.x>.3 || p.hi.z-p.lo.z>.3)) return true
+ return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Island|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Bar seat|Counter|Marble|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
 }

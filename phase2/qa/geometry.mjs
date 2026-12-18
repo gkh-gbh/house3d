@@ -65,7 +65,7 @@ function validateBundle() {
     assert(!d.parent || devices[d.parent], id + ' 父设备缺失')
     assert.deepEqual(parts.filter(p => p.id === id).map(p => p.name).sort(), [...d.parts].sort(), id + ' 构件不匹配')
   }
-  for (let i = 1; i <= 9; i++) expectCount(deviceParts('DOOR.0'+i).filter(p => p.type === 'Pivot'), 1, 'DOOR.0'+i)
+  for (let i = 1; i <= 10; i++) expectCount(deviceParts('DOOR.'+String(i).padStart(2,'0')).filter(p => p.type === 'Pivot'), 1, 'DOOR.0'+i)
   console.log(`✓ 模型与索引同步，共 ${parts.length} 个构件，${triangles} 个三角面，${Object.keys(devices).length} 个设备`)
 }
 validateBundle()
@@ -101,7 +101,7 @@ check('平开与滑动定位', () => {
       assert(offset * travel[normal] > 0 && Math.abs(Math.abs(offset)-.056) <= epsilon, id + ' 铰链应偏向开启侧 56 mm')
     }
   }
-  return '8 个平开铰点位于开启侧，主卫滑门原点在门扇端部'
+  return '9 个平开铰点位于开启侧，主卫滑门原点在门扇端部'
 })
 
 // Double-sided first hit on the actual triangles. Broad-phase boxes never
@@ -162,8 +162,8 @@ check('花瓶与花束', () => {
   return '6 组，最大支承偏差 ' + mm(Math.max(...gaps)) + ' mm'
 })
 check('落地花盆', () => {
-  for (const p of expectCount(ofType('Planter'), 9, '花盆')) floorGap(p, floors)
-  return '9 只均接地'
+  for (const p of expectCount(ofType('Planter'), 8, '花盆')) floorGap(p, floors)
+  return '8 只均接地'
 })
 check('床头柜', () => {
   for (const p of expectCount(ofType('Nightstand'), 4, '床头柜')) floorGap(p, ofType('Carpet'))
@@ -192,10 +192,37 @@ check('客厅画册', () => {
   assert(Number.isFinite(clearance) && clearance > 0, '画册与花瓶最宽投影相交')
   return '三本逐层承托，距花瓶最宽投影 ' + mm(clearance) + ' mm'
 })
-check('钢琴脚', () => {
-  const feet = ofType('Column').filter(p => p.group === 'A7 Piano' && p.mat === 'gold')
-  for (const foot of expectCount(feet, 3, '脚套')) floorGap(foot, floors)
-  return '3 个脚套均接地'
+check('儿童卧室与书房', () => {
+  for (const name of ['Child bed','Child wardrobe','Child side table']) {
+    floorGap(expectCount(ofType(name),1,name)[0], floors)
+  }
+  for (const name of ['Child desk','Child chair','Child bookcase cap','Child mattress']) {
+    expectCount(ofType(name),1,name)
+  }
+  for (const name of ['Grand piano','Vintage','Display wall','Keyboard']) expectCount(ofType(name),0,name)
+  return '卧床、衣柜、床头柜均接地，已移除原琴吧设备'
+})
+check('中厨分隔与烟机', () => {
+  const one = name => expectCount(ofType(name),1,name)[0].box
+  const hob=one('Hob'), hood=one('Extractor')
+  assert(hob.min.x>=hood.min.x && hob.max.x<=hood.max.x && hob.min.z>=hood.min.z && hob.max.z<=hood.max.z)
+  const vent=one('Outlet sleeve')
+  assert(vent.min.z < -6 && vent.intersectsBox(one('Flue')))
+  assert(!ofType('Wall').some(p => p.box.intersectsBox(vent)))
+  const door=deviceParts('DOOR.11')
+  assert(door.length>=5)
+  const screen=ofType('Kitchen glass').concat(ofType('Kitchen frame'),ofType('Kitchen lintel'),ofType('Kitchen track'),door)
+  // At a series of eye and counter heights, find the start and end of the opaque + glazed screen.
+  for (const h of [.2,.9,1.31,1.75,2.3,2.8,3.3]) {
+    const span=screen.map(p=>p.box).filter(b=>b.min.y<h&&b.max.y>h).sort((a,b)=>a.min.x-b.min.x)
+    let edge=-5.9
+    for (const b of span) {
+      assert(b.min.x <= edge+.002,'中厨关闭后横向投影缺口 '+b.min.x+' @ '+h)
+      edge=Math.max(edge,b.max.x)
+    }
+    assert(edge>=1.359)
+  }
+  return '烟机覆盖灶面、排烟套管贯通预留洞，玻璃隔断关闭时 7 个标高横向投影连续'
 })
 
 // The support ends are planar, measured along the local wall normal.
@@ -276,7 +303,7 @@ function openDoor(p) {
   const id = devices[p.id]?.parent || p.id
   if (!id.startsWith('DOOR.')) return p
   let transform
-  if (id === 'DOOR.09') {
+  if (id === 'DOOR.09' || id === 'DOOR.11') {
     const [dx,dz] = slideOffset(id, 1)
     transform = new Matrix4().makeTranslation(dx,0,dz)
   } else {
@@ -285,7 +312,7 @@ function openDoor(p) {
   return { ...p, transform, box: p.box.clone().applyMatrix4(transform) }
 }
 const opened = parts.map(openDoor)
-check('九扇门及两处卫生间地面', () => {
+check('十扇有底框的门及两处卫生间地面', () => {
   const rails = ofType('Rail')
   const floorLevel = p => p.center.y > 3.8 ? 3.8 : 0
   const sills = ofType('Pivot').map(p => {
@@ -393,7 +420,7 @@ check('厨房外开窗与雨水设备', () => {
 
 // P05 repeat survey. Fixed target grids match the reference report. Eye
 // locations follow the centres of the current dining chairs. Cast to the
-// first triangle, ignoring transparency, head orientation and runtime props.
+// first triangle, excluding clear glass, ignoring head orientation and runtime props.
 const grid = (xs, norths, height) => xs.flatMap(x => norths.map(y => v(x,height,-y)))
 const beds = ['Mattress','Runner','Duvet','Pillow','Accent']
 const guest = grid([-11.6,-11.05,-10.5],[.60,1.37,2.14],.65)
@@ -402,6 +429,7 @@ const toilet = grid([-6.855,-6.755,-6.655],[5.1,5.26,5.42],.44)
 const chairs = ofType('Saddle').map(p => p.center.clone().setY(1.2))
 const surveys = [
   ['餐椅→客床', chairs, guest, beds],
+  ['餐椅→儿童床', chairs, grid([-11.75,-11.28,-10.81],[-1.88,-2.32,-2.76],.55), ['Child quilt','Child pillow','Child fold','Child throw']],
   ['餐厨过渡区→客卫', grid([-5.2],[1.6,2,2.4,2.8,3.2,3.6,4],1.55), toilet, ['WC','Seat lid']],
   ['门厅→客床', grid([2.85],[5.4],1.55), guest, beds],
   ['连廊→主床', grid([4.9,5.7],[3.7,4.25,4.8],5.35), suite, beds]
@@ -417,7 +445,7 @@ for (const [label, eyes, targets, types] of surveys) {
       const above = sample.clone().add(v(0,.5,0))
       assert(trace(objects, above, v(0,-1,0), .51), label + ' 目标网格有变，请重设采样位置')
     }
-    const [closed, open] = [parts, opened].map(objects => eyes.map(origin => {
+    const [closed, open] = [parts, opened].map(all => all.filter(p=>p.mat!=='glass')).map(objects => eyes.map(origin => {
       return targets.filter(target => {
         const dir = target.clone().sub(origin)
         const far = dir.length()

@@ -20,6 +20,11 @@ export function fromIndex(index) {
   const outlets = panes.filter(p => p.id.startsWith('COMFORT.PATIO.'))
   if (!facade.length || !inlets.length || !outlets.length)
     throw Error('未识别客厅幕墙或厨房、露台活动扇。请检查模型与索引版本。')
+  const frames = parts.filter(p => p.type==='Kitchen frame')
+  const left = Math.max(...frames.filter(p=>p.hi[0]<-1).map(p=>p.hi[0]))
+  const right = Math.min(...frames.filter(p=>p.lo[0]>-1).map(p=>p.lo[0]))
+  const passage = (right-left)*parts.find(p=>p.type==='Kitchen track').lo[1]
+  if(!Number.isFinite(passage)||passage<=0) throw Error('中厨门洞尺寸缺失')
   const front = Math.max(...facade.map(p => p.hi[2]))
   const back = Math.min(...facade.map(p => p.hi[2]))
   const obstacles = parts.filter(p => structure.has(p.type) && p.hi[2] > back && p.hi[1] > 0)
@@ -37,7 +42,7 @@ export function fromIndex(index) {
   return {
     facade, front, obstacles, modules, panes, basin,
     area: area(facade), totalGlass: area(panes),
-    inlet: area(inlets), outlet: area(outlets),
+    inlet: area(inlets), outlet: area(outlets), passage,
   }
 }
 
@@ -131,12 +136,13 @@ export function daySeries(model, settings) {
 
 // Two orifices in series with a common discharge coefficient. The top-hung
 // panel is represented by its lower gap; lateral openings and screens omitted.
-export function ventilation(model, {windowOpen, patioOpen, speed, pressure}) {
+export function ventilation(model, {windowOpen, patioOpen, kitchenOpen=100, speed, pressure}) {
   const north = model.inlet * Math.sin(0.94 * windowOpen / 100)
   const south = model.outlet * patioOpen / 100
-  const equivalent = north * south / Math.hypot(north,south) || 0
+  const middle = model.passage * kitchenOpen / 100
+  const equivalent = Math.min(north,south,middle)>0 ? 1 / Math.hypot(1/north,1/south,1/middle) : 0
   const flow = 0.6 * equivalent * speed * Math.sqrt(pressure)
-  return {north, south, equivalent, flow}
+  return {north, middle, south, equivalent, flow}
 }
 
 export function heatLoss(area, {u, delta}) {

@@ -56,7 +56,7 @@ export function effects(){
  scene.add(beacon)
  let stage=0
  const breeze=Array.from({length:4},(_,i)=>line(comfort,breezePath(i,stage),0x42ffe1,.014,false))
- const vents=[-1,0,1].map(i=>line(comfort,[[-1.45+i*.65,3.31,-3.53],[-1.42+i*.72,2.7,-3.33],[-1.31+i*.77,2.11,-2.88],[-1+i*.8,1.85,-1.65],[.53+i*.8,1.5,-.13]],0x75cfff,.015,false))
+ const vents=[-1,0,1].map(i=>line(comfort,[[-1.45+i*.65,3.31,-3.284],[-1.42+i*.72,2.7,-3.14],[-1.31+i*.77,2.11,-2.88],[-1+i*.8,1.85,-1.65],[.53+i*.8,1.5,-.13]],0x75cfff,.015,false))
  const hub=[6.1,1.7,-6.55]
  const solar=line(green,[[9.52,7.89,-1],[9.52,7.9,-5.88],[9.47,7.58,-6.54],[9.47,2.3,-6.62],[9,1.7,-6.63],hub],0xffc052,.044,true)
  const storage=line(green,[hub,[4.84,1.7,-6.68],[4.84,.51,-6.8]],0x70ffe2,.049,true)
@@ -67,7 +67,7 @@ export function effects(){
   const ball=new T.Mesh(new T.SphereGeometry(.135,16,12),m);ball.position.set(...p);ball.renderOrder=9;green.add(ball)
  }
  // Project a procedural night landscape on the cinema's actual screen.
- const screen=new T.Mesh(new T.PlaneGeometry(3.91,2.19),new T.ShaderMaterial({
+ const screen=new T.Mesh(new T.PlaneGeometry(3.394,1.906),new T.ShaderMaterial({
  uniforms:{time:{value:0}},
  vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 p;uniform float time;
@@ -84,7 +84,7 @@ export function effects(){
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`}))
- screen.position.set(10.43,1.73,.059);smart.add(screen)
+ screen.position.set(10.469,1.73,.059);smart.add(screen)
  function select(k){
   beacon.intensity=0
   for(const g of groups)g.visible=g.name===k
@@ -126,7 +126,7 @@ export function effects(){
    // aperture immediately so the current arrows can never cross the next leaf.
    const patio=Math.min(s.window,...['W','E'].map(k=>doors.get('COMFORT.PATIO.'+k).userData.open))
    const next=breezeStage(angle,patio)
-   breeze.forEach((f,i)=>f(dt,s.window?angle/maxWindowAngle*1.9:0,next===stage?null:breezePath(i,next)))
+   breeze.forEach((f,i)=>f(dt,s.window&&doors.get('DOOR.11').userData.open>.97?angle/maxWindowAngle*1.9:0,next===stage?null:breezePath(i,next)))
    stage=next
    vents.forEach(f=>f(dt,s.fan?1.4:0))
   },

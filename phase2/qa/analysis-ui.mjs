@@ -10,7 +10,7 @@ try {
   const initial = await metrics()
   assert(initial.every(v => v && !v.includes('NaN')))
   await snap('screening')
-  for(const [id,v] of [['height','40'],['windowOpen','0'],['delta','0'],['gap','400'],['fill','60']]){
+  for(const [id,v] of [['height','40'],['kitchenOpen','0'],['delta','0'],['gap','400'],['fill','60']]){
     await page.locator('#'+id).fill(v)
   }
   await page.waitForFunction(initial=>['flow','power','loss','impact','mass'].every((id,i)=>document.getElementById(id).textContent!==initial[i]),initial,{timeout:6500})

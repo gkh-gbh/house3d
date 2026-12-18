@@ -66,13 +66,13 @@
       <p>三个试算相互独立。调整开口、材料和温差，查看同一处构造在不同条件下的变化。</p>
       <div class="cards">
         <section>
-          <h2><b>02</b>南北穿堂风</h2><p>厨房外开窗 → 客厅露台移门</p>
-          <strong id="flow"></strong><span>两侧开口的风压通风量</span>
+          <h2><b>02</b>南北穿堂风</h2><p>厨房外开窗 → 中厨移门 → 客厅露台移门</p>
+          <strong id="flow"></strong><span>三个开口串联的风压通风量</span>
           <div id="wind"></div><p class="insight" id="opening"></p>
           <details><summary>等效开口与边界条件</summary>
             <p id="apertures"></p>
-            <p>以窗扇开启角 0.94 × 开度（弧度）估算下缘投影开口，南侧按移门开度线性近似。两开口串联，等效面积 A = 1 / √(1/A₁² + 1/A₂²)。任一侧关闭时这一路径的风量为零。</p>
-            <p>假设风从北侧吹入，流量系数 0.60。Q = 0.60 A v √ΔCp。未计内阻、侧缝、热压与机械通风，风速和压差系数差值均为假设。此处未计算 CFD 或空气龄。</p>
+            <p>以窗扇开启角 0.94 × 开度（弧度）估算下缘投影开口，中厨与露台移门按净开度线性近似。三处开口串联，等效面积 A = 1 / √(1/A₁² + 1/A₂² + 1/A₃²)。任一处关闭时这一路径的风量为零。</p>
+            <p>假设风从北侧吹入，流量系数 0.60。Q = 0.60 A v √ΔCp。未计内阻、侧缝、热压、油烟机与机械通风，风速和压差系数差值均为假设。此处未计算 CFD 或空气龄。</p>
             <a href="https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/airflownetwork-model.html" target="_blank" rel="noopener">EnergyPlus 气流网络原理 ↗</a>
           </details>
         </section>

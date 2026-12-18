@@ -4,19 +4,20 @@ import fs from 'node:fs'
 const stats={}
 try {
  assert.equal(await page.evaluate(()=>tour.items.length),JSON.parse(fs.readFileSync('public/index.json','utf8')).parts)
- assert.equal(await page.evaluate(()=>Object.keys(tour.meta.devices).length),55)
- assert.equal(await page.evaluate(()=>tour.doors.size),12)
+ assert.equal(await page.evaluate(()=>Object.keys(tour.meta.devices).length),58)
+ assert.equal(await page.evaluate(()=>tour.doors.size),14)
  await snap('01-courtyard')
  await page.click('#day')
  await snap('02-sun')
  await page.click('#day')
  const count=await page.locator('.shot').count()
- assert.equal(count,17)
+ assert.equal(count,20)
  for(let i=1;i<count;i++){
   await page.locator('.shot').nth(i).click()
   if([1,7,14].includes(i))await page.waitForTimeout(900)
   await snap('view'+i)
  }
+ await page.locator('.shot').nth(16).click()
  await page.click('#cut')
  assert.equal(await page.evaluate(()=>tour.floor),2)
  await page.click('#orbit')
@@ -24,7 +25,7 @@ try {
  await page.click('#f1');await snap('03-ground')
  await page.click('#f2');await snap('04-upper')
  await page.locator('#height').fill('2.5')
- assert.match(await page.locator('output').innerText(),/2.50/)
+ assert.match(await page.locator('#meters').innerText(),/2.50/)
  await page.click('#walk')
  await page.click('#home')
  await page.keyboard.press('3')

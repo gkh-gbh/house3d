@@ -141,7 +141,7 @@ export function decor(scene,items,dusk,time) {
   disk(0x542512,x,y+.059,z,.041,.001)
  }
  books(.909,.525,1.19);coffee(.877,.525,1.445)
- books(8.507,4.243,1.926);coffee(8.769,4.243,1.926)
+ books(7.52,4.243,4.814);coffee(7.782,4.243,4.814)
  reed(11.94,4.395,4.234)
  books(11.94,4.395,1.251)
  for(const z of [4.1965,1.2635]){
@@ -184,21 +184,6 @@ export function decor(scene,items,dusk,time) {
    }else box(brass,x-.071*sign,.855,cz,.089,.005,.021)
   }
  }
- // Piano room, fluted counter with a small glass service.
- for(let i=0;i<53;i++)box(0x403027,-11.79+i*.073,.57,3.494,.026,1.041,.021)
- for(const h of [.06,1.08])box(brass,-9.89,h,3.503,3.892,.017,.013)
- for(const x of [-11.42,-8.41]){
-  disk(ink,x,1.226,3.06,.255,.011)
-  ring(brass,x,1.24,3.06,.247,.005)
-  goblet(x-.093,1.238,3.137)
-  goblet(x+.093,1.238,3.137)
-  lathe(0x233632,x,1.238,2.971,[[0,0],[.051,0],[.051,.197],[.02,.234],[.018,.31],[0,.31]])
-  disk(brass,x,1.506,2.971,.0195,.043)
-  disk(paper,x,1.303,2.971,.0518,.087)
- }
- box(ink,-9.4,.16,5.83,.275,.071,.096)
- for(const s of [-1,1])box(ink,-9.4+.11*s,.41,5.83,.034,.458,.06)
- for(const i of [-1,0,1])box(brass,-9.4+i*.078,.144,5.934,.045,.019,.177)
  // One draw call per surface class for all the small objects.
  function batch(parts,material){
   const m=new T.Mesh(mergeGeometries(parts),material)

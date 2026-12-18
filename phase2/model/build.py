@@ -180,6 +180,12 @@ def shift(dx=0,dy=0,dz=0):
  for ob in g.objects:ob.location+=Vector((dx,dy,dz))
 def line(u,v,a,holes=(),V=False):
  def fill(lo,hi):
+  if a==5.9 and not V and abs(lo+1.37)<.001 and hi==1.85:
+   # 360 x 300 outside-air outlet for the kitchen hood.
+   for x0,x1 in ((lo,-1.00),(-.64,hi)):wall((x0+x1)/2,a,x1-x0)
+   wall(-.82,a,.36,h=2.5)
+   wall(-.82,a,.36,h=.6,z=2.8)
+   return
   if hi>lo+.001:wall(a if V else (lo+hi)/2,(lo+hi)/2 if V else a,hi-lo,vert=V)
  for l,h,k in holes:
   fill(u,l)
@@ -220,7 +226,7 @@ line(-13,13,5.9,[(-11.99,-9.59,2),(-8.46,-6.58,2.9),(-4.68,-1.37,2.14),(1.85,3.8
 for k in (-1,1):
  line(-7.8,5.8,12.9*k,[(-6.92,-3.29,1.3),(2.53,4.89,1.79)],True)
  line(9.5*k-3.5,9.5*k+3.5,-7.9,[(9.5*k-2.43,9.5*k+2.43,1)])
- line(-7.8,5.8,k*6,[(-4.7,-1.49,0),(.61,1.81,0)] if k<0 else [(-4.58,-3.1,0),(2.92,4.42,0)],True)
+ line(-7.8,5.8,k*6,[(-2.81,-1.61,-1),(.61,1.81,0)] if k<0 else [(-4.58,-3.1,0),(2.92,4.42,0)],True)
  fins(k*9.5-2.96,-8.16,8,3.4)
  sconce(k*9.5+2.94,-8.07,1.77)
 # Guest vestibule. Offset the two leaves to block direct dining-room sightlines.
@@ -312,28 +318,37 @@ vase(-.72,-.94,.425)
 
 shift(1.24,.52)
 group('A4 Island')
-for i in range(9):
- if i>=7:continue
- x=-4.47+.75*i
- tall=i in (0,7,8);h=2.74 if tall else .9
- B('Cabinet',x,4.43,h/2,.743,.71,h,'nut' if tall else 'teak')
- for z in ([.52,1.78] if tall else [.22,.655]):
-  B('Door',x,4.058,z,.73,.032,(1 if z<1 else 1.46) if tall else .42,'teak' if i<7 else 'roof')
-  B('Handle',x,4.025,z+.13,.32,.04,.028,'gold')
- if not tall:B('Counter',x,4.42,.944,.75,.758,.088,'white')
-B('Hob',-.73,4.41,.995,1.02,.585,.02,'screen')
-for i in (-1,1):
- for j in (-1,1):C(-.73+i*.24,4.41+j*.14,1.009,.109,.012,'roof')
-B('Island',-1.8,2.49,.465,3.57,1.04,.93,'blue',.035)
-B('Marble',-1.8,2.39,.98,3.74,1.33,.1,'cream',.03)
-for x in (-3,-1.8,-.6):
- C(x,1.48,.354,.065,.567,'dark');C(x,1.48,.036,.219,.072,'dark');C(x,1.48,.675,.252,.08,'oak')
-B('Sink',-2.45,2.54,1.037,.81,.46,.016,'roof')
-rod((-2.45,2.84,1.03),(-2.45,2.84,1.41),.022,'gold');rod((-2.45,2.84,1.41),(-2.45,2.57,1.41),.022,'gold')
-vase(-.5,2.35,1.03)
+# Dry prep faces the dining area. The wet counter and gas hob stay behind the screen.
+def kitchen_cabinets():
+ for i in range(7):
+  x=-5.36+.78*i
+  h=2.81 if i==0 else .9
+  B('Cabinet',x,5.427,h/2,.776,.722,h,'nut' if not i else 'teak')
+  for z in ([.52,1.89] if i==0 else [.238,.664]):
+   B('Door',x,5.05,z,.771,.032,(1 if z<1 else 1.72) if i==0 else .406,'teak')
+   B('Handle',x,5.016,z+.13,.32,.036,.024,'brass')
+ B('Counter',-2.59,5.411,.943,4.76,.762,.086,'cream',.013)
+ B('Wet sink',-3.19,5.435,.99,.962,.456,.014,'stainless',.005)
+ B('Bowl',-3.19,5.435,1,.91,.413,.011,'ink',.005)
+ rod((-3.19,5.71,.985),(-3.19,5.71,1.38),.022,'gold')
+ rod((-3.19,5.71,1.38),(-3.19,5.449,1.38),.022,'gold')
+ B('Hob',-.82,5.392,.995,.99,.564,.018,'screen')
+ for x in (-1.064,-.576):
+  C(x,5.398,1.016,.166,.024,'ink','Burner')
+  C(x,5.398,1.032,.115,.011,'stainless','Burner cap')
+  C(x,5.398,1.043,.099,.011,'roof','Burner ring')
+  C(x,5.16,1.023,.035,.038,'stainless','Cook knob')
+ B('Island',-3.66,3.109,.473,2.876,.633,.946,'blue',.013)
+ B('Marble',-3.66,2.94,.988,2.94,.98,.084,'cream',.022)
+ for j in range(38):
+  B('Island batten',-5.047+j*.075,2.775,.482,.036,.031,.85,'jade',.005)
+ for x in (-4.48,-3.66,-2.84):
+  C(x,2.476,.354,.065,.567,'dark','Bar seat')
+  C(x,2.476,.036,.219,.072,'dark','Bar seat')
+  C(x,2.476,.675,.252,.08,'oak','Bar seat')
+ vase(-2.59,2.92,1.03)
+kitchen_cabinets()
 
-
-shift(-.82,1)
 def ring(x,y,z,r,t,c,tilt=0):
  vs=[];fs=[]
  for i in range(80):
@@ -344,10 +359,10 @@ def ring(x,y,z,r,t,c,tilt=0):
    l=8*i+j;m=8*i+(j+1)%8;fs.append((l,(l+8)%640,(m+8)%640,m))
  # correct winding
  o=mesh('Halo',(x,y,z),vs,fs,c);o.rotation_euler.x=tilt
-def sofa(x,y,a=0):
+def sofa(x,y,a=0,length=2.73):
  for h,z,w,d,c,offset in [(.34,.17,2.73,.91,'nut',0),(.22,.445,2.72,.91,'linen',0),(.77,.68,2.76,.217,'cream',.392)]:
-  B('Daybed',x-sin(a)*offset,y+cos(a)*offset,z,w,d,h,c,.094,a)
- for u in (-.88,.87):B('Throw',x+cos(a)*u-sin(a)*.15,y+sin(a)*u+cos(a)*.15,.747,.49,.24,.471,'jade',.114,a)
+  B('Daybed',x-sin(a)*offset,y+cos(a)*offset,z,w+length-2.73,d,h,c,.094,a)
+ for u in (-(length/2-.295),length/2-.295):B('Throw',x+cos(a)*u-sin(a)*.15,y+sin(a)*u+cos(a)*.15,.747,.49,.24,.471,'jade',.114,a)
 def table(x,y,h=.432,r=.54):
  C(x,y,h/2,r*.59,h,'nut');C(x,y,h+.032,r,.064,'lime')
 group('A5 Dining')
@@ -356,7 +371,7 @@ for y in (-2.06,.34):C(-3.813,y,.37,.31,.74,'teak')
 for i in range(4):
  y=-2.238+.917*i
  for k in (-1,1):
-  x=-3.813+k*.95
+  x=-3.813+k*.876
   legs(x,y,.391,.397,.439);B('Saddle',x,y,.49,.539,.557,.119,'linen',.055)
   B('Backrest',x+k*.237,y,.68,.118,.548,.48,'teak',.053)
   C(-3.813+k*.354,y,.864,.176,.024,'white')
@@ -373,7 +388,7 @@ for j in range(1,9):
 B('Hearth',2.812,-.491,.226,.77,3.62,.452,'onyx',.058)
 B('Firebox',3.002,-.491,.681,.064,2.82,.419,'dark')
 B('Linear fire',2.962,-.491,.537,.027,2.61,.038,'light')
-plant(2.51,-3.96,0,2.24)
+plant(3.05,-2.74,0,1.48)
 group('D Pendant')
 for j,(r,h,angle) in enumerate([(1.53,4.86,.23),(1.23,4.15,-.24),(.86,3.477,.22)]):
  ring(0,-.62,h,r,.049,'gold',angle);ring(0,-.62,h-.059,r,.026,'light',angle)
@@ -381,34 +396,15 @@ for j,(r,h,angle) in enumerate([(1.53,4.86,.23),(1.23,4.15,-.24),(.86,3.477,.22)
   a=i*tau/3+j*.44;x=r*cos(a);y=-.62+r*sin(a)*cos(angle);z=h+r*sin(a)*sin(angle)
   C(x,y,(7.2+z)/2,.007,7.2-z,'gold','Cord')
 for i in range(5):lamp(-3.81,-2.293+i*.726,2.49+.29*sin(i*1.76),7.2)
-group('A7 Piano')
-def piano():
- outline=[(-.78,-.87),(.78,-.87),(.78,-.1),(.684,.136),(.403,.303),(.226,.441),(.064,.806),(-.157,1.149),(-.373,1.204),(-.637,1.103),(-.78,.886)]
- N=len(outline)
- for z,h,c in [(.789,.292,'dark'),(.952,.043,'gold'),(1,.054,'screen')]:
-  mesh('Grand piano',(-9.4,-4.85,z),[(x,y,k) for k in (-h/2,h/2) for x,y in outline],[tuple(reversed(range(N))),tuple(range(N,N*2))]+[(j,(j+1)%N,(j+1)%N+N,j+N) for j in range(N)],c,.013)
- for x,y in [(-10.05,-5.54),(-8.75,-5.54),(-9.79,-3.911)]:
-  C(x,y,.355,.047,.61,'dark','Piano leg',.08);C(x,y,.0495,.067,.099,'gold')
- B('Keyboard',-9.4,-5.831,.705,1.56,.273,.115,'dark')
- for i in range(52):
-  x=-10.114+.028*i
-  B('Ivory key',x,-5.839,.79,.026,.231,.055,'white',.002)
-  if i%7 not in (2,6) and i<51:B('Ebony',x+.014,-5.801,.83,.016,.148,.035,'dark',.002)
- legs(-9.4,-6.48,.72,.31,.441);B('Stool',-9.4,-6.48,.504,.85,.465,.126,'nut',.05)
-piano()
-shift(dy=-.44)
-B('Bar',-9.89,-3.11,.557,3.917,.747,1.114,'onyx')
-B('Stone top',-9.89,-3.11,1.165,4.03,.846,.12,'cream')
-B('Display wall',-9.92,-1.232,1.682,4.878,.305,3.364,'nut')
-for j in range(5):
- z=.81+j*.485
- B('Shelf',-9.92,-1.532,z,4.86,.315,.049,'brass')
- B('Shelf lighting',-9.92,-1.68,z-.03,4.71,.02,.019,'light')
- for i in range(15):
-  x=-12.082+i*.309
-  lathe('Vintage',x,-1.57,z+.025,[(.062,.062,0),(.062,.062,.213),(.024,.024,.267),(.024,.024,.345)],random.choice(['wine','pine','onyx']),12)
-  C(x,-1.57,z+.149,.064,.082,'linen','Label')
-plant(-12.09,-7,0,2.39)
+# Child study and bedroom share the existing bath via the public vestibule.
+child_script=root/'children.py'
+garden_rng=random.getstate()
+exec(compile(child_script.read_text('utf8'),str(child_script),'exec'),globals())
+random.setstate(garden_rng)
+# Keep the original planting layout deterministic downstream.
+for i in range(75):random.choice(range(3))
+for i in range(15):R(0,1);R(0,1);random.choice(range(3))
+
 group('A8 Guest')
 bed(0,1.94,'rust')
 for ob in g.objects:
@@ -416,7 +412,7 @@ for ob in g.objects:
 shift(-5.081,1.368)
 group('A9 Study')
 # High cabinets against the bathroom wall; leave the west window clear.
-closet(0,0,4)
+closet(0,0,2)
 for ob in g.objects:
  ob.location.x=-9.363-ob.location.x
  ob.location.y=4.48-ob.location.y
@@ -435,12 +431,17 @@ for ob in g.objects:
  if ob.name!='Tile':ob.location.z-=.014
 group('AB Cinema')
 B('Cinema panel',10.469,.094,1.687,4.318,.18,3.374,'nut')
-B('Screen',10.43,-.018,1.73,3.986,.078,2.267,'screen')
-B('Console',10.43,-.244,.273,3.862,.473,.546,'onyx')
-for x in (8.13,12.585):
- B('Speaker',x,-.236,.735,.362,.378,1.47,'dark')
- for h in (.423,.972,1.277):C(x,-.43,h,.129,.037,'roof').rotation_euler.x=pi/2
-for x,u in [(8.187,6.58),(11.074,12.3)]:sofa(x,-2.863,pi);table(u,-1.54,.39,.316)
+# Slim wall speakers leave the adjoining gym door clear.
+B('Screen',10.469,-.018,1.73,3.454,.078,1.946,'screen')
+B('Console',10.469,-.196,.255,3.48,.390,.51,'onyx')
+for x in (8.529,12.409):
+ B('Speaker',x,-.059,1.395,.285,.126,1.181,'dark',.026)
+ for h in (1.033,1.405,1.74):
+  for r,y,c in ((.106,-.132,'roof'),(.086,-.151,'ink'),(.031,-.17,'stainless')):
+   C(x,y,h,r,.02,c,'Speaker cone').rotation_euler.x=pi/2
+for x in (8.26,10.68):sofa(x,-2.863,pi,1.806)
+table(9.47,-2.855,.442,.249)
+
 B('Pool table',9.42,-5.625,.73,2.23,1.15,.243,'nut',.067)
 legs(9.42,-5.625,1.93,.9,.609)
 B('Baize',9.42,-5.625,.854,2.07,.99,.022,'jade')
@@ -486,7 +487,7 @@ group('B2 Suite')
 bed(-2.73,2.279,'jade');shift(5.017,0,3.8)
 group('B3 Dressing')
 B('Upholstered bench',9.64,-2.73,.311,.486,1.53,.569,'linen',.144)
-sofa(7.516,-2.99,-pi/2);table(8.597,-1.926,.379,.29)
+sofa(7.516,-2.99,-pi/2);table(7.61,-4.814,.379,.29)
 plant(6.856,-4.977,0,1.534)
 # A separate wardrobe accessed from the private hall, clear aisle 1.27 m.
 for i in range(7):
@@ -710,6 +711,8 @@ for ob in list(b.data.objects):
   device('COMFORT.PATIO.'+('E' if sign>0 else 'W'),'客厅推拉门',(x,y,0),'Comfort')
   x-=.026*sign;ob.location.x=x
   ob.location.y+=.112;link(ob);window_frame(x,y+.112,z,1.394,3.402)
+  # Overlap the fixed jamb in projection without touching the second track.
+  B('Stile',x+.734*sign,y+.112,z,.075,.053,3.402,'dark',.003)
   B('Door pull',x-.665*sign,y+.176,1.16,.027,.104,.6,'gold')
   bundle()
  if ob.name.startswith('Glazing') and -4.7<x<-1.36 and abs(y-5.9)<.01 and z<3.3:
@@ -748,12 +751,12 @@ for i,(x,y,z) in enumerate([(2.02,4.816,3.4),(9.86,-1.725,3.4),(-7.268,1.21,3.4)
  device(f'SMART.PIR.{i+1}','人体存在传感器',(x,y,z),'Smart')
  C(x,y,z-.025,.087,.05,'porcelain');ball(x,y,z-.049,.062,.062,.059,'mist','Lens')
  bundle()
-for i,(x,y,z,l) in enumerate([(-1.463,3.528,3.4,1.828),(10.268,-5.258,3.4,2.62),(10.514,-.51,7.2,2.202),(-10.72,3.04,3.4,2.23),(1.14,4.995,7.2,2.72)]):
+for i,(x,y,z,l) in enumerate([(-1.463,3.284,3.4,1.828),(10.268,-5.258,3.4,2.62),(10.514,-.51,7.2,2.202),(-10.72,3.04,3.4,2.23),(1.14,4.995,7.2,2.72)]):
  device(f'COMFORT.HVAC.{i+1}','中央空调及新风风口',(x,y,z),'Comfort')
  B('Diffuser',x,y,z-.029,l,.289,.06,'porcelain',.015)
  for k in range(4):B('Air slot',x,y-.087+k*.058,z-.063,l-.079,.027,.011,'ink',.004)
  bundle()
-for i,(x,y,z) in enumerate([(1.503,5.777,1.414),(8.161,.133,1.322),(9.126,.135,5.21),(-8.11,1.846,1.339)]):
+for i,(x,y,z) in enumerate([(1.66,5.772,1.414),(6.618,.1625,1.322),(9.126,.135,5.21),(-8.11,1.846,1.339)]):
  device('SMART.PANEL.'+str(i+1),'场景控制屏',(x,y,z),'Smart');panel(x,y,z);bundle()
 device('SMART.LOCK','入户智能锁',(2.703,5.835,1.28),'Smart')
 B('Lock body',2.703,5.815,1.286,.112,.081,.474,'dark',.031)
@@ -770,7 +773,7 @@ for k in (-1,1):
  disc(2.85+k*.532,5.567,2.993,.094,.014,'light')
 B('Exit icon',2.637,5.675,2.976,.13,.009,.208,'light')
 B('Exit door',2.653,5.668,2.968,.093,.009,.186,'jade');bundle()
-for i,(x,y,z) in enumerate([(1.361,5.527,0),(5.353,5.527,3.8),(12.552,-.835,0)]):
+for i,(x,y,z) in enumerate([(1.683,5.476,0),(5.353,5.527,3.8),(12.552,-.835,0)]):
  device('SAFE.EXT.'+str(i+1),'灭火器',(x,y,z),'Safety')
  C(x,y,z+.04,.164,.08,'dark')
  lathe('Cylinder',x,y,z,[(.097,.097,.08),(.109,.109,.129),(.109,.109,.575),(.093,.093,.623),(.039,.039,.668)],'signal')
@@ -834,6 +837,8 @@ B('Water dispenser',-.097,4.988,1.442,.391,.051,.655,'ink',.025)
 led(-.097,4.958,1.666,.182)
 B('Drip tray',-.097,4.942,1.146,.33,.118,.041,'stainless')
 bundle()
+pivot.location.x+=.24
+devices['HOME.FRIDGE']['position'][0]+=.24
 device('HOME.WASHER','洗烘一体机',(12.187,1.024,0),'Home')
 B('Laundry',12.182,1.014,.478,.919,1.225,.956,'porcelain',.053)
 B('Walnut shelf',12.182,1.014,.996,.989,1.264,.08,'nut',.026)
@@ -849,7 +854,7 @@ for x,y,z in [(-8.441,3.221,.903),(10.092,2.325,4.703)]:
   C(u,y,z+.093,.045,.191,'jade' if i else 'nut')
   C(u,y,z+.211,.023,.044,'gold')
   B('Soap pump',u,y-.019,z+.232,.029,.086,.016,'gold')
-for x,y,z in [(-4.217,3.525,1.031),(-4.004,3.603,1.031),(-3.846,3.787,1.031)]:
+for x,y,z in [(-4.835,3.126,1.031),(-4.603,3.126,1.031),(-4.371,3.126,1.031)]:
  C(x,y,z+.079,.087,.161,'cream','Canister')
  C(x,y,z+.171,.09,.025,'teak')
 for i in range(3):
@@ -865,6 +870,8 @@ for key,caption,prefix,cat in [('GREEN.PV','屋顶光伏阵列',('Solar module',
  obs=[o for o in b.data.objects if o.type=='MESH' and not o.parent and o.name.startswith(prefix) and not (o.name.startswith('Halo') and o.location.x<-6)]
  device(key,caption,obs[0].location.copy(),cat)
  for ob in obs:link(ob)
+kitchen_script=root/'kitchen.py'
+exec(compile(kitchen_script.read_text('utf8'),str(kitchen_script),'exec'),globals())
 # North approach, with two level landings.
 group('Site | Approach')
 B('Entry landing',2.86,7.275,-.327,2.17,2.55,.644,'lime')
@@ -896,19 +903,21 @@ B('Garden walk',2.86,18.96,-.673,2.17,1.96,.064,'stone')
 leaves=[o for o in b.data.objects if o.name.startswith('Pivot')]
 fittings=[o for o in b.data.objects if o.name.startswith(('Veneer','Pull'))]
 world={o:o.location.copy() for o in leaves}
-for idx,door in enumerate(sorted(leaves,key=lambda a:tuple(a.location))):
+def child_leaf(ob):
+ return abs(ob.location.x+6)<.01 and ob.location.y<0 and ob.location.z<3
+for idx,door in enumerate(sorted(leaves,key=lambda a:(child_leaf(a),*a.location))):
  x,y,z=door.location
  vert=door.dimensions.x<door.dimensions.y
  u=1 if vert else 0
  other=next((q for q in leaves if q!=door and (world[door]-world[q]).length<1.15),None)
  right=other is not None and world[other][u]<world[door][u]
- reverse_single=vert and abs(x-6)<.01 and z>3.8
+ reverse_single=child_leaf(door) or (vert and abs(x-6)<.01 and z>3.8)
  p=door.location.copy();p.z-=door.dimensions.z/2;p[u]+=door.dimensions[u]*(.5 if right or reverse_single else -.5)
  # Offset the pivot to the opening face and the hinge edge, not the panel centreline.
- if idx<8:
+ if idx!=8:
   p[u]+=.005 if (right or reverse_single) else -.005
-  p[1-u]+=-.056 if idx in (0,2,3) else .056
- device(f'DOOR.{idx+1:02d}','门扇铰链',p,'Access')
+  p[1-u]+=-.056 if idx in (0,2,3,9) else .056
+ device(f'DOOR.{idx+1:02d}',{9:'儿童房门',8:'主卫移门',7:'健身房门',1:'共用卫生间门',0:'客房门'}.get(idx,'门扇铰链'),p,'Access')
  marks=[o for o in fittings if min(leaves,key=lambda a:(world[a]-o.location).length)==door]
  front=(abs(y-5.9)<.05 and x<2.85 and not vert)
  if front:
@@ -953,11 +962,11 @@ hero=camera('Twilight',(-10.8,-39.2,9.05),(0,-4.61,2.48),34)
 day=camera('Day',(19,-36,16.98),(0,-4.87,2.15),35)
 lounge=camera('Salon',(-5.29,-4.432,1.539),(.19,.476,2.647),16)
 master=camera('Suite',(7.766,-5.483,5.376),(11.18,-2.29,4.96),20)
-pianoCam=camera('Music',(-7.11,-7.421,1.58),(-9.653,-3.77,1.058),21)
+childCam=camera('Children',(-11.92,-7.2,1.63),(-9.25,-2.95,1.11),21)
 plan=camera('Ground',(0,-4.62,34),(0,-1,0),45,29)
 upper=camera('PianoNobile',(0,-5.16,34),(0,-1.36,0),45,29)
 
-kitchen=camera('Kitchen',(-4.955,.946,1.785),(-1.639,5.26,1.565),20)
+kitchen=camera('Kitchen',(-4.38,3.91,1.64),(-.82,5.26,1.565),20)
 energy=camera('Energy',(5.236,10.323,1.652),(5.015,6.176,.88),23)
 entry=camera('Entry',(3.531,2.891,1.552),(2.145,5.751,1.571),19)
 wash=camera('Wash',(12.397,3.766,5.232),(9.667,5.181,4.982),19)

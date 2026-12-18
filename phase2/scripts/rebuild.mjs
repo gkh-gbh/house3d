@@ -22,6 +22,6 @@ function run(command, args) {
 const args = ['--disable-autoexec', '--python-exit-code', '1', '-P']
 run(blender, ['-b', '--factory-startup', ...args, 'model/build.py'])
 run(blender, ['-b', 'model/Atrium-Phase2.blend', ...args, 'scripts/export.py'])
-for (const name of ['geometry','motion-check','paths','analysis']) {
+for (const name of ['geometry','circulation','motion-check','paths','analysis']) {
   run(process.execPath, ['qa/'+name+'.mjs'])
 }

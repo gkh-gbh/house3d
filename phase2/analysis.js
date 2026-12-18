@@ -15,6 +15,7 @@ const controls = [
   ['neighbor','height','屏障高度',0,55,0.5,0,n => n ? n+' m' : '无屏障'],
   ['neighbor','distance','离窗距离',1,80,1,20,'m'],
   ['wind','windowOpen','厨房窗开启行程',0,100,1,60,'%'],
+  ['wind','kitchenOpen','中厨移门净开度',0,100,1,100,'%'],
   ['wind','patioOpen','露台门开度',0,100,1,25,'%'],
   ['wind','speed','室外参考风速',0,8,0.1,1.5,'m/s'],
   ['wind','pressure','风压系数差 ΔCp',0,1.2,0.05,0.35,n => fixed(n,2)],
@@ -59,7 +60,7 @@ async function readSettings(file) {
   const inputs = ['date','hour',...controls.map(c=>c[1])]
   const fields = inputs.map(id=>{
     const input = get(id).cloneNode()
-    const value = data.试算条件?.[id]
+    const value = data.试算条件?.[id] ?? (id==='kitchenOpen' ? 100 : undefined)
     input.disabled = false
     input.value = value
     const valid = id === 'date' ? input.value === value : input.valueAsNumber === value
@@ -127,7 +128,7 @@ function start(model) {
   createControls(model)
   glassTable(model)
   text('glass', `${model.facade.length} 块玻璃　${fixed(model.area,2)} m²`)
-  text('apertures', `模型读取的厨房两片活动玻璃面积约 ${fixed(model.inlet,2)} m²，露台两片活动玻璃约 ${fixed(model.outlet,2)} m²。均按玻璃外包矩形近似可开启范围。`)
+  text('apertures', `模型读取的中厨门洞约 ${fixed(model.passage,2)} m²，厨房两片活动玻璃面积约 ${fixed(model.inlet,2)} m²，露台两片活动玻璃约 ${fixed(model.outlet,2)} m²。均按玻璃外包矩形近似可开启范围。`)
   let cachedKey, series, reference, record
   function update() {
     if (!get('date').checkValidity()) {
@@ -158,7 +159,7 @@ function start(model) {
     text('impact',s.height ? `对比无屏障情形的 ${fixed(reference.equivalent,2)} h，当日等效全照减少 ${fixed(reference.equivalent-series.equivalent,2)} h。` :
       '当前只计模型自身遮挡。提高屏障，查看前方建筑对全天直射的影响。')
     value('flow',fixed(wind.flow,2),'m³/s')
-    text('opening',`北侧开口约 ${fixed(wind.north,2)} m²，南侧约 ${fixed(wind.south,2)} m²，串联等效面积 ${fixed(wind.equivalent,2)} m²。`)
+    text('opening',`北侧开口约 ${fixed(wind.north,2)} m²，中厨移门约 ${fixed(wind.middle,2)} m²，南侧约 ${fixed(wind.south,2)} m²，串联等效面积 ${fixed(wind.equivalent,2)} m²。`)
     value('power',fixed(heat.watts/1000,2),'kW')
     const diff = heat.watts - heat.reference
     const comparison = diff === 0 ? '与参照方案相同' : `${diff>0?'多损失':'少损失'} ${fixed(Math.abs(diff)/1000,2)} kW`
@@ -174,8 +175,8 @@ function start(model) {
       schema,
       说明:'课程方案初筛。真太阳时、北纬为正、正南向西转为正。风热声试算相互独立。详见 analysis.html 各项假设。',
       试算条件:s,
-      条件单位:{latitude:'°',rotation:'°',hour:'h',distance:'m',height:'m',speed:'m/s',pressure:'ΔCp',windowOpen:'%',patioOpen:'%',u:'W/(m²·K)',delta:'K',reduction:'dB @ 500 Hz',gap:'cm²',fill:'%'},
-      模型几何:{南窗面积_m2:model.area,北侧活动窗面积_m2:model.inlet,南侧活动门面积_m2:model.outlet,玻璃规格计数_mm:Object.fromEntries(model.modules),南窗:model.facade},
+      条件单位:{latitude:'°',rotation:'°',hour:'h',distance:'m',height:'m',speed:'m/s',pressure:'ΔCp',windowOpen:'%',kitchenOpen:'%',patioOpen:'%',u:'W/(m²·K)',delta:'K',reduction:'dB @ 500 Hz',gap:'cm²',fill:'%'},
+      模型几何:{南窗面积_m2:model.area,北侧活动窗面积_m2:model.inlet,中厨门洞面积_m2:model.passage,南侧活动门面积_m2:model.outlet,玻璃规格计数_mm:Object.fromEntries(model.modules),南窗:model.facade},
       结果:{
         太阳高度_deg:sun.altitude,太阳方位_deg:sun.azimuth,
         直射面积_m2:current.lit,立面直射比例:current.fraction,当日等效全照_h:series.equivalent,

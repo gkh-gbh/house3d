@@ -34,7 +34,8 @@ assert.equal(daily.values.length,96)
 assert(obstructed.equivalent < daily.equivalent)
 assert(daily.values.every((n,i)=>n>=0 && n<=1 && n>=obstructed.values[i]))
 
-const wind = {windowOpen:60,patioOpen:25,speed:1.5,pressure:0.35}
+near(villa.passage,1.82*2.594)
+const wind = {kitchenOpen:100,windowOpen:60,patioOpen:25,speed:1.5,pressure:0.35}
 for(const key of Object.keys(wind)) {
   near(ventilation(villa,{...wind,[key]:0}).flow,0)
 }

@@ -61,3 +61,8 @@ body.cinematic header,body.cinematic footer,body.cinematic #rail,body.cinematic:
 @media(max-width:550px){#modes svg{display:none}#modes button{font-size:12px;padding:0 7px;letter-spacing:0}#rail{right:9px}}
 @media(max-height:560px){#modes{top:0;left:0;transform:none}#modes svg{display:none}#watch{bottom:78px}.shot{height:49px}#rail{padding:1px}#rail button{height:29px}}
 @media(max-width:365px){#modes button{font-size:11px;padding:0 5px}}
+#stairs{white-space:nowrap;max-width:98vw}
+#stairs .current,#stairs button[aria-pressed=true]{color:var(--gold);background:#ffffff10}
+#stairs [hidden]{display:none}
+@media(max-width:600px){#stairs button{font-size:12px;padding:0 9px}#stairs button[data-visit],#stairs #hood,#stairs #kitchenDoor{padding:0 7px}}
+@media(max-width:335px){#stairs button[data-visit],#stairs #hood,#stairs #kitchenDoor{font-size:11px;padding:0 5px}}
