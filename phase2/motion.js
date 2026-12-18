@@ -3,7 +3,8 @@
 export const suiteCentre = 9.44
 export const artworkCentre = 8.16
 export const maxWindowAngle = .94
-export const doorSign = key => key==='DOOR.04'||key==='DOOR.06'||key==='DOOR.10'?-1:1
+export const doorSign = key => key==='DOOR.04'||key==='DOOR.06'||key==='DOOR.12'?-1:1
+export const ventAngle = -.19
 export const lobbyDoors = new Set(['DOOR.01','DOOR.02','DOOR.10','DOOR.12'])
 
 // Project an indexed part at full opening into the horizontal X/Z plane.
@@ -49,7 +50,7 @@ export function breezePath(i,stage){
  // Route the four streamlines through the open hot-kitchen doorway.
  const u=-1.57+i*.346
  const p=[[x,h,-5.52],[x,1.57+i*.18,-4.79],[u-.19,1.56+i*.19,-4.17],
-  [u,1.5+i*.19,-3.59],[u+.16,1.48+i*.19,-2.66],[u+.25,1.58+i*.19,-.4],[x*.17,1.44+i*.27,2.3],[(i-1.5)*.09,1.48+i*.21,4.28]]
+  [u,1.5+i*.19,-2.82],[u+.09,1.48+i*.19,-2.16],[u+.25,1.58+i*.19,-.4],[x*.17,1.44+i*.27,2.3],[(i-1.5)*.09,1.48+i*.21,4.28]]
  if(stage){
   // Air turns underneath the lower edge of the outward-opening top-hung sash.
   const a=stage*maxWindowAngle/5

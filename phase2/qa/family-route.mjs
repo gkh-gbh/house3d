@@ -13,10 +13,10 @@ try {
   const s=actor.state
   const log=[],samples=[]
   const portals=[
-   ['DOOR.10','x',-6,'z',2.97,4.17],
-   ['DOOR.12','z',.96,'x',-8.48,-7.24],
+   ['DOOR.10','z',4.34,'x',-8.35,-7.13],
+   ['DOOR.12','x',-8.66,'z',1.14,2.34],
    ['DOOR.01','x',-8.66,'z',-.35,.77],
-   ['DOOR.11','z',-3.624,'x',-1.94,-.12],
+   ['DOOR.11','z',-2.264,'x',-1.94,-.12],
    ['DOOR.02','z',-1.97,'x',-7.29,-6.15],
    ['DOOR.08','z',-.29,'x',7.04,8.32]
   ]
@@ -31,15 +31,23 @@ try {
     actor.tick(1/30)
     updateDoors(1/30)
     if(night&&(s.x> -6.1||doors.get('DOOR.01').userData.open>0))
-     throw Error('Night walk entered the dining area or opened the guest bedroom')
+     throw Error('Night walk detoured by the dining table or opened the guest bedroom')
     for(const [id,axis,line,across,start,end] of portals){
-     if((prev[axis]-line)*(s[axis]-line)<0&&s[across]>start&&s[across]<end)
-      samples.push([id,doors.get(id).userData.open])
+     if((prev[axis]<line)===(s[axis]<line))continue
+     const t=(line-prev[axis])/(s[axis]-prev[axis])
+     const at=prev[across]+t*(s[across]-prev[across])
+     if(at>start&&at<end)samples.push([id,doors.get(id).userData.open])
     }
     if(++steps>1500)throw Error('Stuck at '+s.dest.name)
    } while(s.route.length)
-   if(night&&samples.slice(first).map(([id])=>id).join()!=='DOOR.12,DOOR.02')
-    throw Error('Night route did not cross the shared lobby')
+   // Each zone uses its nearer exit, including the return from the bathroom.
+   const child=night?from:from==='共用客卫'&&s.dest.name.startsWith('儿童')?s.dest.name:null
+   if(child){
+    const expected=[child==='儿童书桌'?'DOOR.10':'DOOR.12','DOOR.02']
+    if(!night)expected.reverse()
+    const crossed=samples.slice(first).map(([id])=>id)
+    if(crossed.join()!==expected.join())throw Error(from+' → '+s.dest.name+' crossed '+crossed.join())
+   }
    log.push([s.dest.name,s.x,s.z])
   }
   return {log,samples}
@@ -54,11 +62,11 @@ try {
  for(const [id,open] of result.samples) assert(open>=.9,id+' only '+open+' open')
  // A panel can sweep across a running resident before they cross its sill.
  // Transform the person's centre into each moving part's closed coordinates.
- const gaps=await page.evaluate(wc=>{
+ const gaps=await page.evaluate(({wc,desk})=>{
   const {actor,doors,items,updateDoors}=tour
   const s=actor.state, parts=items.filter(p=>doors.get(p.id)?.userData.portal)
   const checks=[]
-  for(const [x,z] of [[-10.08,2.16],[-8.12,5.48]])for(const fast of [false,true]){
+  for(const [x,z] of [[-10.08,2.16],desk])for(const fast of [false,true]){
    Object.assign(s,{x,z,h:0,fast,angle:Math.PI})
    if(!actor.go(wc))throw Error('No night route')
    let gap=Infinity,steps=0
@@ -76,7 +84,7 @@ try {
    checks.push(gap)
   }
   return checks
- },places.findIndex(p=>p.name==='共用客卫'))
+ },{wc:places.findIndex(p=>p.name==='共用客卫'),desk:places.find(p=>p.name==='儿童书桌').p})
  console.log('Night route centre to swinging parts (m)',gaps)
  for(const gap of gaps)assert(Number.isFinite(gap)&&gap>=.235)
  assert.deepEqual(errors,[])

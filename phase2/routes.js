@@ -12,7 +12,7 @@ export const places=[
  {name:'入户门厅',p:[2.64,-4.32],f:0,face:0},
  {name:'中式厨房',p:[-2.34,-4.35],f:0,face:2.3},
  {name:'儿童房',p:[-10.92,4.14],f:0,face:Math.PI},
- {name:'儿童书桌',p:[-8.12,5.48],f:0,face:Math.PI/2},
+ {name:'儿童书桌',p:[-8.12,6.46],f:0,face:Math.PI/2},
  {name:'共用客卫',p:[-6.63,-3.51],f:0,face:-1.57},
  {name:'健身房',p:[7.5,-1.96],f:0,face:2.25},
  {name:'客房',p:[-9.46,-.54],f:0,face:-1.57},
@@ -31,7 +31,7 @@ const cell=([x,z])=>Math.round(z/spacing+56)*width+Math.round(x/spacing+112)
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 // Only residents starting or ending in the child's room use its second door.
 // Keep a small margin around both thresholds for interrupted trips.
-const inChildRoom=([x,z])=>x< -5.8 && z>.65
+const inChildRoom=([x,z])=>(x< -8.46&&z>.88)||(x< -5.8&&z>4.14)
 // Leave room for the open panel and handle when rounding the lobby corners.
 // The additional 30 mm allowance is for the guided path, not physical walls.
 export function lobbyObstacles(meta){
@@ -146,5 +146,5 @@ export function solid(p){
  const n=p.name.split('.')[0]
  // Furniture and finishes omitted by the earlier room-only filter matter at shoulder height.
  if (n==='Column' && (p.hi.x-p.lo.x>.3 || p.hi.z-p.lo.z>.3)) return true
- return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Island|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Bar seat|Counter|Marble|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
+ return !p.slider&&!p.id.startsWith('DOOR.')&&!p.id.startsWith('COMFORT.PATIO')&&p.mat!=='light'&&/^(Wall|Glazing|Pane|Jamb|Mullion|Balustrade|Travertine pier|Stone core|Travertine monolith|Footboard.*|Cabinet|Fridge|Sofa base|Table|Upholstery|Hearth|Platform|Bench|Headboard|Kitchen frame|Kitchen glass|Counter|Child .*|Bar|Daybed|Pool table|Vanity|Jewellery island|Closet|Bath|Running belt|Balcony seat|Pergola|Cedar plunge|Garden bed|Teak lounger|Seat|Display wall|Laundry|Mirror wall|Mirror support|Console|Privacy return|Privacy glass|Tank|WC|Seat lid|Glass|Vanity desk|Ottoman|Upholstered bench|Silver|Panel|Coffee table|Arm|Back|Mattress|Speaker cone|Cabinet door|Planter|Saddle|Backrest|Speaker|Desk|Quartz|Niche|Basin)$/.test(n)
 }

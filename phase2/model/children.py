@@ -52,8 +52,13 @@ def furnish_children():
 
     # A low bed with a drawer at the foot, a reading light and a washable throw.
     box('headboard', bed_x,-1.172,0,1.68,.16,1.07,'oak',.048)
-    box('bolster', bed_x,-1.294,.46,1.55,.084,.548,'linen',.039)
+    box('bolster', bed_x,-1.294,.46,1.38,.084,.548,'linen',.039)
     box('bed', bed_x,-2.332,0,1.48,2.16,.275,'oak',.028)
+    # A rounded side panel screens the mattress from the dining seats.
+    # Pad the inward face above the duvet and keep the foot end open.
+    edge = bed_x+.74
+    box('bed guard',edge+.023,-2.06,0,.046,1.60,.95,'oak',.022)
+    box('guard cushion',edge-.019,-2.06,.664,.038,1.506,.259,'mist',.018)
     box('drawer', bed_x,-3.422,.044,1.343,.02,.185,'cream',.009)
     box('pull', bed_x,-3.445,.142,.31,.026,.024,'teak',.01)
     box('mattress', bed_x,-2.365,.275,1.39,2.058,.197,'white',.071)
@@ -82,38 +87,56 @@ def furnish_children():
         plush(side*.129,-.04,.801,.054,.057,.094)
         plush(side*.096,-.093,.698,.071,.082,.058)
 
-    # Keep 1.37 m open at the head of the bed for the night door. The
-    # three cabinets still screen the bed from the public entry to the east.
-    box('wardrobe',-9.31,-3.33,0,.60,1.8,2.34,'oak',.014)
-    for i in range(3):
-        y = -2.73-i*.6
-        box('wardrobe door',-8.995,y,.08,.03,.591,2.22,'mist' if i<2 else 'cream',.009)
-        box('handle',-8.962,y+(.238 if i%2 else -.238),.82,.036,.044,.38,'teak',.013)
+    # The back sits against the new partition. Two tracks and flush pulls
+    # face the bed so the wardrobe can open without swinging into the aisle.
+    box('wardrobe',-9.108,-3.49,0,.696,2.20,2.36,'oak',.014)
+    for z in (.055,2.284):
+        box('sliding track',-9.506,-3.49,z,.10,2.20,.045,'teak')
+    for i,y in enumerate((-2.778,-3.49,-4.202)):
+        x = -9.532 if i==1 else -9.479
+        box('wardrobe door',x,y,.10,.04,.768,2.184,'mist' if i==1 else 'cream',.008)
+        box('handle',x-.022,y+(.283 if i==2 else -.283),.83,.004,.044,.39,'teak')
 
-    # South-facing, child-height bookcase anchored to the wardrobe end.
-    sx = -9.03
-    box('bookcase',sx,-4.245,0,1.16,.03,1.55,'teak')
-    for side in (-1,1):
-        box('bookcase',sx+.56*side,-4.426,0,.04,.332,1.55,'oak',.006)
-    for i in range(5):
-        box('shelf',sx,-4.426,.035+.365*i,1.08,.332,.036,'oak',.004)
-    for i in range(2):
-        x = sx+(-.267 if i==0 else .267)
-        box('toy bin',x,-4.427,.071,.50,.307,.267,'blue' if i else 'rust',.021)
-        box('bin tab',x,-4.586,.235,.104,.011,.038,'cream')
+    # West-wall library between the shortened side window and the south
+    # corner. Three bays span 2.40 m, with a double-height central niche.
     covers = ('jade','mist','cream','rust','sun','ink','linen','sage','indigo','coral')
-    for j in range(3):
-        base = .436+.365*j
-        for i in range(11):
-            x = sx-.442+i*.084
-            h = .204+.02*((7*i+3*j)%6)
-            box('book',x,-4.43,base,.082,.223,h,covers[(i+4*j)%10])
-            box('spine',x,-4.543,base+h-.058,.056,.003,.02,'white')
-    box('bookcase cap',sx,-4.411,1.55,1.182,.362,.046,'oak',.014)
+    sy = -6.52
+    box('bookcase',-12.785,sy,0,.03,2.40,1.628,'blue')
+    for j in range(4):
+        box('bookcase',-12.59,sy+(j-1.5)*.788,0,.36,.036,1.628,'oak',.005)
+    box('bookcase cap',-12.598,sy,1.628,.404,2.44,.045,'oak',.012)
+    for bay in range(3):
+        y = sy+(bay-1)*.788
+        for row in range(4):
+            if bay==1 and row==2:
+                continue
+            base = .08+row*.396
+            box('shelf',-12.59,y,base-.036,.36,.752,.036,'oak')
+            if row==0:
+                box('toy bin',-12.58,y,base,.326,.707,.308,('rust','mist','indigo')[bay],.014)
+                box('bin tab',-12.411,y,base+.213,.012,.136,.041,'cream')
+            elif bay!=1 or row==3:
+                for i in range(9):
+                    u = y+(i-4)*.082
+                    h = .21+.019*((5*i+3*row+bay)%7)
+                    box('book',-12.59,u,base,.234,.08,h,covers[(i+4*row+bay)%10])
+                    box('spine',-12.472,u,base+h-.055,.002,.054,.018,'white')
+
+    # A small wooden rocket ties the display niche to the bed's planet mural.
+    rx = -12.59
+    lathe('Child rocket stand',rx,sy,.476,[(.143,.143,0),(.143,.143,.033)],'oak',12)
+    lathe('Child nozzle',rx,sy,.509,[(.067,.067,0),(.05,.05,.09)],'indigo',12)
+    lathe('Child rocket',rx,sy,.599,[(.097,.097,0),(.097,.097,.297)],'cream',16)
+    lathe('Child nose cone',rx,sy,.896,[(.097,.097,0),(.01,.01,.188)],'rust',16)
+    for side in (-1,1):
+        box('fin',rx,sy+side*.128,.578,.049,.062,.119,'rust')
+    for x,r,c in [(rx+.096,.063,'teak'),(rx+.109,.048,'mist')]:
+        o = C(x,sy,.781,r,.013,c,'Child porthole')
+        o.rotation_euler.y = pi/2
 
     # Study facing the east wall, lit from the south. Pedestals stop short of
     # the front edge and provide clear knee space between them.
-    desk_y = -5.52
+    desk_y = -6.46
     box('desk',-6.51,desk_y,.69,.82,2.34,.046,'oak',.02)
     for sign in (-1,1):
         y = desk_y+sign*.92
@@ -134,19 +157,21 @@ def furnish_children():
         for i in range(4):
             box('writing',-6.50-i*.039,y,.764,.005,.18,.001,'mist')
     # Reading light, pencils and pin board.
-    disc('desk lamp base',-6.347,-4.781,.736,.106,.027,'indigo')
-    disc('desk lamp post',-6.347,-4.781,.763,.015,.423,'brass')
-    box('desk lamp arm',-6.482,-4.781,1.177,.302,.028,.03,'brass',.008)
-    disc('desk lamp shade',-6.633,-4.781,1.049,.128,.135,'indigo',.069)
-    disc('desk lamp',-6.633,-4.781,1.042,.102,.007,'light')
-    disc('pencil cup',-6.37,-6.15,.736,.061,.131,'rust')
+    lamp_y = desk_y+.739
+    disc('desk lamp base',-6.347,lamp_y,.736,.106,.027,'indigo')
+    disc('desk lamp post',-6.347,lamp_y,.763,.015,.423,'brass')
+    box('desk lamp arm',-6.482,lamp_y,1.177,.302,.028,.03,'brass',.008)
+    disc('desk lamp shade',-6.633,lamp_y,1.049,.128,.135,'indigo',.069)
+    disc('desk lamp',-6.633,lamp_y,1.042,.102,.007,'light')
+    disc('pencil cup',-6.37,desk_y-.63,.736,.061,.131,'rust')
     for i in range(5):
         x = -6.37+.035*cos(tau*i/5)
-        y = -6.15+.035*sin(tau*i/5)
+        y = desk_y-.63+.035*sin(tau*i/5)
         disc('pencil',x,y,.867,.007,.042+.012*i,covers[i])
     box('pin board',-6.125,desk_y,1.002,.05,1.872,.844,'oak',.016)
     box('pin board felt',-6.157,desk_y,1.037,.014,1.799,.774,'mist')
-    for i,y in enumerate((-6.18,-5.8,-5.39,-4.93)):
+    for i,offset_y in enumerate((-.66,-.28,.13,.59)):
+        y = desk_y+offset_y
         z = 1.19+.184*(i%2)
         box('drawing',-6.166,y,z,.004,.279,.332,'cream' if i%2 else 'white')
         for offset, h, r, c in [(-.038,.20,.065,covers[i]),(.064,.115,.037,'sun'),(0,.306,.013,'rust')]:
@@ -155,17 +180,17 @@ def furnish_children():
     box('upper shelf',-6.268,desk_y,1.92,.336,2.165,.04,'oak',.011)
     for j in range(3):
         for i in range(5+j):
-            y = -6.467+.7*j+.077*i
+            y = desk_y-.947+.7*j+.077*i
             box('folio',-6.264,y,1.96,.229,.076,.241+.026*((i+2*j)%4),covers[(4*j+i)%10])
 
     # Low play rug leaves a level route between the door, study and bed.
     for i, (r, c) in enumerate([(1.35,'blue'),(1.268,'linen'),(1.234,'mist'),(1.198,'cream')]):
-        lathe('Child rug',-10.68,-5.91,.004*i,[(r,r,0),(r,r,.004)],c,56)
+        lathe('Child rug',-10.50,-6.07,.004*i,[(r,r,0),(r,r,.004)],c,56)
     for i in range(16):
         a = tau*i/16
-        disc('rug dots',-10.68+.997*cos(a),-5.91+.997*sin(a),.016,.042,.002,'rust' if i%4==0 else 'blue')
+        disc('rug dots',-10.50+.997*cos(a),-6.07+.997*sin(a),.016,.042,.002,'rust' if i%4==0 else 'blue')
     # Flush drum fixtures with separate diffusers for the web light atlas.
-    for x,y,r in [(-11.24,-3.28,.26),(-8.31,-5.18,.295),(-7.79,-2.24,.151)]:
+    for x,y,r in [(-11.24,-3.28,.26),(-8.31,-5.67,.295),(-11.78,-6.52,.151)]:
         disc('shade',x,y,3.29,r,.11,'oak')
         disc('ceiling lamp',x,y,3.277,r-.028,.013,'light')
 

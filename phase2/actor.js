@@ -5,7 +5,7 @@ import {bed,sitEnd,clearPillow} from './bed.js'
 import {motion,materials} from './jett.js'
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const clamp=T.MathUtils.clamp
-export async function actorSystem(scene,blockers,notify,items){
+export async function actorSystem(scene,blockers,notify,items,openingAhead){
  const nav=plan(blockers)
  const glb=await new GLTFLoader().loadAsync('./Jett.glb')
  const man=glb.scene
@@ -59,6 +59,7 @@ export async function actorSystem(scene,blockers,notify,items){
     else{
      s.angle+=clamp(delta,-6.7*dt,6.7*dt)
      running=(control?control.fast:s.fast)&&!(s.x>4.02&&s.x<5.9&&s.z<3.94&&s.z> -3.55)
+     if(running&&s.h<1&&openingAhead())running=false
      const step=Math.min(d,dt*(stair?.82:running?3.14:1.48))*(Math.abs(delta)>1.1?0:1)
      const x=s.x+dx/d*step,z=s.z+dz/d*step
      const crossing=x>4.36&&x<5.57&&z<3.79&&z> -3.51&&(z>=-3.1||s.h>1.9)

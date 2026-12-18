@@ -224,19 +224,35 @@ for x,y,w,d in [(0,.5,12,11),(-9.5,-1,7,14),(9.5,-1,7,14)]:
 group('A1 Envelope')
 line(-13,13,5.9,[(-11.99,-9.59,2),(-8.46,-6.58,2.9),(-4.68,-1.37,2.14),(1.85,3.85,-2),(7.24,11.71,1.4)])
 for k in (-1,1):
- line(-7.8,5.8,12.9*k,[(-6.92,-3.29,1.3),(2.53,4.89,1.79)],True)
+ side_window=(-5.105,-3.29,0) if k<0 else (-6.92,-3.29,1.3)
+ line(-7.8,5.8,12.9*k,[side_window,(2.53,4.89,1.79)],True)
+ if k<0:
+  # Half-width west opening. Fixed low light and an outward top-hung sash.
+  wy=-4.1975
+  wall(-12.9,wy,1.815,.30,True)
+  wall(-12.9,wy,1.815,.18,True,z=3.22)
+  for y in (-5.075,-3.32):B('Jamb',-12.9,y,1.76,.125,.06,2.92,'dark')
+  for z in (.33,1.46,3.19):B('Rail',-12.9,wy,z,.1,1.695,.06,'dark')
+  B('Glazing',-12.9,wy,.895,.014,1.695,1.07,'glass',0)
+  awning=B('Glazing',-12.9,wy,2.325,.014,1.609,1.576,'glass',0)
  line(9.5*k-3.5,9.5*k+3.5,-7.9,[(9.5*k-2.43,9.5*k+2.43,1)])
- line(-7.8,5.8,k*6,[(-4.17,-2.97,-1),(.61,1.81,0)] if k<0 else [(-4.58,-3.1,0),(2.92,4.42,0)],True)
+ if k<0:
+  # Open-plan study only: assume independent support for the upper floor.
+  # Keep the stone core, west column and upper slab. No load model is available.
+  line(-7.8,-4.24,-6,V=True)
+  line(1.87,5.8,-6,V=True)
+ else:line(-7.8,5.8,6,[(-4.58,-3.1,0),(2.92,4.42,0)],True)
  fins(k*9.5-2.96,-8.16,8,3.4)
  sconce(k*9.5+2.94,-8.07,1.77)
-# Shared lobby. Stagger the child's night door and the bathroom door.
-# All three leaves swing into their own rooms, clear of the shared floor.
-line(-12.8,-6.1,-.96,[(-8.48,-7.24,-1)])
-line(-.86,1.87,-8.66,[(-.77,.35,-1)],True)
+# Both bedrooms now face the dining hall. Keep the night entrance north
+# of the wardrobe and put the everyday door in the return by the desk.
+line(-12.8,-8.76,-.96)
+line(-4.44,1.87,-8.66,[(-2.34,-1.14,-1),(-.77,.35,-1)],True)
+line(-8.56,-6.1,-4.34,[(-8.35,-7.13,-1)])
 line(-8.96,-6.1,1.97,[(-7.29,-6.15,-1)])
 line(2.07,5.8,-8.96,V=True)
-B('Hall soffit',-6,.5*(.61+1.81),3.035,.2,1.2,.73,'cream')
 spots(-7.89,.51,3.387,2,.99)
+spots(-7.89,-2.29,3.387,2,.99)
 line(6.1,12.8,.29,[(7.04,8.32,-1)])
 poolwindow(0,-4.886,0,11.61,6.94,8)
 B('Transom',0,-4.91,3.46,11.85,.159,.106,'dark')
@@ -319,17 +335,59 @@ for x,y,r,h,c in [(-.75,-.86,.62,.39,'nut'),(-.31,-1.81,.395,.49,'lime')]:
 vase(-.72,-.94,.425)
 
 shift(1.24,.52)
-group('A4 Island')
-# Dry prep faces the dining area. The wet counter and gas hob stay behind the screen.
+group('A4 Kitchen')
 def kitchen_cabinets():
- for i in range(7):
-  x=-5.36+.78*i
-  h=2.81 if i==0 else .9
-  B('Cabinet',x,5.427,h/2,.776,.722,h,'nut' if not i else 'teak')
-  for z in ([.52,1.89] if i==0 else [.238,.664]):
-   B('Door',x,5.05,z,.771,.032,(1 if z<1 else 1.72) if i==0 else .406,'teak')
-   B('Handle',x,5.016,z+.13,.32,.036,.024,'brass')
- B('Counter',-2.59,5.411,.943,4.76,.762,.086,'cream',.013)
+ # Continuous C-shaped stone surface. The two long slabs own the corners.
+ west,inside=-5.892,-5.13
+ for x0,x1,y0,y1 in [(west,-.21,5.03,5.792),(west,inside,3.106,5.03),(west,-2.04,2.344,3.106)]:
+  B('Counter',(x0+x1)/2,(y0+y1)/2,.943,x1-x0,y1-y0,.086,'cream',.005)
+
+ # The first unit of each long run extends into a blind corner. Offset the
+ # usable face by 100 mm from the perpendicular drawers to clear their pulls.
+ for sign,back,ends,finish in [
+    (-1,5.79,[-4.19,-3.41,-2.63,-1.85,-1.07,-.29],'teak'),
+    (1,2.346,[-4.32,-3.566,-2.812,-2.058],'blue')]:
+  left=west+.002
+  length=ends[-1]-left
+  B('Toe kick',left+length/2,back+sign*.331,.045,length,.662,.09,'ink',0)
+  for i,right in enumerate(ends):
+   B('Cabinet',(left+right)/2,back+sign*.362,.495,right-left-.004,.724,.81,'nut',.003)
+   start=left if i else inside+.1
+   x=(start+right)/2
+   # Full-height front at each corner, shallow and deep drawers elsewhere.
+   rows=[(.494,.786)] if not i else [(.338,.474),(.736,.302)]
+   for z,h in rows:
+    B('Door',x,back+sign*.74,z,right-start-.008,.032,h,finish,.005)
+    B('Handle',x,back+sign*.774,z+h/2-.074,.292,.036,.022,'brass',.004)
+   if not i:B('Corner filler',inside+.05,back+sign*.74,.494,.1,.032,.786,finish,.003)
+   left=right
+
+ # Three east-facing base units. Keep a recessed kick line at the turn.
+ B('Toe kick',-5.56,4.068,.045,.66,1.924,.09,'ink',0)
+ for i in range(3):
+  y=3.428+.64*i
+  B('Cabinet',-5.528,y,.495,.724,.636,.81,'nut',.003)
+  for z,h in [(.338,.474),(.736,.302)]:
+   B('Door',-5.15,y,z,.032,.632,h,'teak',.005)
+   B('Handle',-5.116,y,z+h/2-.074,.036,.256,.022,'brass',.004)
+
+ # Wall cupboards stay on the solid west wall, clear of the north window.
+ # A recessed oak niche and task light break up the long bank of doors.
+ for y in (3.048,5.088):
+  B('Cabinet',-5.729,y,2.154,.342,1.22,1.06,'oak',.006)
+  for side in (-1,1):
+   B('Door',-5.545,y+side*.305,2.154,.026,.602,1.046,'cream',.004)
+   B('Handle',-5.516,y+side*.05,1.816,.032,.017,.22,'brass',.004)
+ B('Niche back',-5.886,4.068,2.154,.028,.82,1.06,'nut',0)
+ for z in (1.64,2.13,2.668):
+  B('Shelf',-5.715,4.068,z,.314,.82,.032,'oak',.004)
+ B('Task light',-5.61,4.068,1.618,.028,3.18,.012,'light',.003)
+ for i in range(3):
+  y=3.831+.237*i
+  C(-5.712,y,1.747,.084,.182,'blue' if i==1 else 'cream','Spice jar')
+  C(-5.712,y,1.85,.086,.024,'teak','Jar lid')
+
+ # Existing north sink and hob retain their plumbing, vent and control axes.
  B('Wet sink',-3.19,5.435,.99,.962,.456,.014,'stainless',.005)
  B('Bowl',-3.19,5.435,1,.91,.413,.011,'ink',.005)
  rod((-3.19,5.71,.985),(-3.19,5.71,1.38),.022,'gold')
@@ -340,15 +398,7 @@ def kitchen_cabinets():
   C(x,5.398,1.032,.115,.011,'stainless','Burner cap')
   C(x,5.398,1.043,.099,.011,'roof','Burner ring')
   C(x,5.16,1.023,.035,.038,'stainless','Cook knob')
- B('Island',-3.66,3.109,.473,2.876,.633,.946,'blue',.013)
- B('Marble',-3.66,2.94,.988,2.94,.98,.084,'cream',.022)
- for j in range(38):
-  B('Island batten',-5.047+j*.075,2.775,.482,.036,.031,.85,'jade',.005)
- for x in (-4.48,-3.66,-2.84):
-  C(x,2.476,.354,.065,.567,'dark','Bar seat')
-  C(x,2.476,.036,.219,.072,'dark','Bar seat')
-  C(x,2.476,.675,.252,.08,'oak','Bar seat')
- vase(-2.59,2.92,1.03)
+ vase(-2.585,2.651,.986)
 kitchen_cabinets()
 
 def ring(x,y,z,r,t,c,tilt=0):
@@ -412,6 +462,11 @@ bed(0,1.94,'rust')
 for ob in g.objects:
  ob.location.x*=-1;ob.location.y*=-1;ob.rotation_euler.z+=pi
 shift(-5.081,1.368)
+# Low upholstered footboard screens the mattress from seated diners.
+B('Footboard',-10.151,1.368,.494,.09,2.152,.988,'teak',.038)
+B('Footboard pad',-10.097,1.368,.57,.018,2.04,.714,'linen',.009)
+B('Footboard wing',-10.586,.247,.494,.96,.09,.988,'teak',.035)
+B('Footboard wing pad',-10.586,.193,.57,.86,.018,.714,'linen',.009)
 group('A9 Study')
 # High cabinets against the bathroom wall; leave the west window clear.
 closet(0,0,2)
@@ -705,6 +760,13 @@ def window_frame(x,y,z,w,h):
  for k in (-1,1):
   B('Stile',x+k*(w-.038)/2,y,z,.038,.053,h,'dark',.004)
   B('Sill',x,y,z+k*(h-.038)/2,w-.076,.054,.038,'dark',.003)
+device('CHILD.VENT','儿童房西侧透气窗',(-12.93,wy,3.151),'Home')
+link(awning)
+for side in (-1,1):
+ B('Vent stile',-12.9,wy+side*.824,2.325,.056,.039,1.652,'dark')
+ B('Vent rail',-12.9,wy,2.325+side*.807,.056,1.609,.038,'dark')
+B('Vent pull',-12.855,wy,1.518,.034,.21,.024,'brass')
+bundle()
 for ob in list(b.data.objects):
  if ob.type!='MESH':continue
  x,y,z=ob.location
@@ -856,7 +918,7 @@ for x,y,z in [(-8.441,3.221,.903),(10.092,2.325,4.703)]:
   C(u,y,z+.093,.045,.191,'jade' if i else 'nut')
   C(u,y,z+.211,.023,.044,'gold')
   B('Soap pump',u,y-.019,z+.232,.029,.086,.016,'gold')
-for x,y,z in [(-4.835,3.126,1.031),(-4.603,3.126,1.031),(-4.371,3.126,1.031)]:
+for x,y,z in [(-4.835,2.58,.9875),(-4.603,2.58,.9875),(-4.371,2.58,.9875)]:
  C(x,y,z+.079,.087,.161,'cream','Canister')
  C(x,y,z+.171,.09,.025,'teak')
 for i in range(3):
@@ -866,9 +928,10 @@ B('Gallery frame',12.743,-1.987,1.746,.123,2.256,2.36,'nut')
 B('Canvas',12.664,-1.987,1.746,.046,2.174,2.261,'linen')
 for i,(u,z,r,c) in enumerate([(-.33,2.096,.601,'rust'),(.396,1.466,.564,'jade'),(-.318,1.214,.389,'gold'),(.465,2.439,.19,'onyx')]):
  o=C(12.623-.029*i if i<3 else 12.623,u-1.987,z,r,.036,c);o.rotation_euler.y=pi/2
-for i in range(4):B('Night beacon',-5.891,2.362+i*.491,.238,.028,.142,.04,'light')
-# Bedside passage, lobby and bathroom entrance share the existing night circuit.
-for x,y in [(-9.31,-1.068),(-8.78,-1.068),(-6.86,-.852),(-7.64,1.862)]:
+# Guide lights now follow the bedroom walls, clear of cabinets and hinges.
+for y in (-3.92,-3.32,-2.72,.91):
+ B('Night beacon',-8.552,y,.238,.016,.142,.04,'light')
+for x,y in [(-9.31,-1.068),(-9.76,-1.068),(-8.37,1.862),(-7.64,1.862)]:
  B('Night beacon',x,y,.238,.185,.016,.04,'light',.003)
 # Tag existing parts without merging independent controls.
 for key,caption,prefix,cat in [('GREEN.PV','屋顶光伏阵列',('Solar module','Cell'),'Green'),('SMART.PATH','楼梯及走廊夜灯',('Step light','Night beacon'),'Smart'),('SMART.CINEMA','观影屏幕',('Screen',),'Smart'),('SMART.CHANDELIER','客厅吊灯',('Halo','Opal','Cord'),'Smart')]:
@@ -910,8 +973,8 @@ fittings=[o for o in b.data.objects if o.name.startswith(('Veneer','Pull'))]
 world={o:o.location.copy() for o in leaves}
 def child_door_id(ob):
  x,y,z=world[ob]
- if z<3 and abs(x+6)<.01 and y<0:return 10
- if z<3 and abs(y+.96)<.01 and x<-6:return 12
+ if z<3 and abs(y+4.34)<.01 and x<-6:return 10
+ if z<3 and abs(x+8.66)<.01 and y<-1:return 12
  return 0
 for idx,door in enumerate(sorted(leaves,key=lambda a:(child_door_id(a),*world[a]))):
  x,y,z=door.location
@@ -922,13 +985,13 @@ for idx,door in enumerate(sorted(leaves,key=lambda a:(child_door_id(a),*world[a]
              and (world[door]-world[q]).length<1.15),None)
  right=other is not None and world[other][u]<world[door][u]
  number=child_door_id(door) or idx+1  # 11 belongs to the kitchen slider.
- reverse_single=number in (10,12) or (vert and abs(x-6)<.01 and z>3.8)
+ reverse_single=number==12 or (vert and abs(x-6)<.01 and z>3.8)
  p=door.location.copy();p.z-=door.dimensions.z/2;p[u]+=door.dimensions[u]*(.5 if right or reverse_single else -.5)
  # Offset the pivot to the opening face and the hinge edge, not the panel centreline.
  if number!=9:
   p[u]+=.005 if (right or reverse_single) else -.005
-  p[1-u]+=-.056 if number in (1,3,4,10,12) else .056
- device(f'DOOR.{number:02d}',{12:'儿童房至共用前室',10:'儿童房门',9:'主卫移门',8:'健身房门',2:'共用卫生间门',1:'客房门'}.get(number,'门扇铰链'),p,'Access')
+  p[1-u]+=-.056 if number in (1,3,4,12) else .056
+ device(f'DOOR.{number:02d}',{12:'儿童房夜间门',10:'儿童房学习区门',9:'主卫移门',8:'健身房门',2:'共用卫生间门',1:'客房门'}.get(number,'门扇铰链'),p,'Access')
  marks=[o for o in fittings if min(leaves,key=lambda a:(world[a]-o.location).length)==door]
  front=(abs(y-5.9)<.05 and x<2.85 and not vert)
  if front:

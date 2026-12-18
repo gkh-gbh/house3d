@@ -153,7 +153,7 @@ function floorGap(p, surfaces) {
 }
 const floors = parts.filter(p => ['Limestone','Ivory cornice','Ipe'].includes(p.type))
 check('花瓶与花束', () => {
-  const tables = parts.filter(p => ['Table','Coffee table','Column','Desk','Marble'].includes(p.type))
+  const tables = parts.filter(p => ['Table','Coffee table','Column','Desk','Counter'].includes(p.type))
   const gaps = expectCount(ofType('Ceramic'), 6, '花瓶').map(p => {
     const gap = floorGap(p, tables)
     const stems = ofType('Stem').filter(s => s.group === p.group && s.mat === 'fern' &&
@@ -195,15 +195,101 @@ check('客厅画册', () => {
   assert(Number.isFinite(clearance) && clearance > 0, '画册与花瓶最宽投影相交')
   return '三本逐层承托，距花瓶最宽投影 ' + mm(clearance) + ' mm'
 })
-check('儿童卧室与书房', () => {
-  for (const name of ['Child bed','Child wardrobe','Child side table']) {
-    floorGap(expectCount(ofType(name),1,name)[0], floors)
-  }
-  for (const name of ['Child desk','Child chair','Child bookcase cap','Child mattress']) {
-    expectCount(ofType(name),1,name)
-  }
+const single = name => expectCount(ofType(name),1,name)[0]
+const bounds = list => list.reduce((box,p) => box.union(p.box), new Box3())
+function expectClear(box, title) {
+  const obstacle = parts.find(p => box.intersectsBox(p.box))
+  assert(!obstacle, title + ' 遇到 ' + obstacle?.name)
+}
+check('餐厅与原共用前厅', () => {
+  // Cross both former arms of the T, including the old door and its jambs.
+  expectClear(new Box3(v(-7.11,.02,-1.8),v(-5.21,2.4,4.21)), '原 T 墙区')
+  expectClear(new Box3(v(-5.56,.02,-2.10),v(-2.02,1.55,-1.03)), '原吧台外侧')
+  assert(!parts.some(p => p.group === 'A4 Island' || ['Island','Island batten','Marble','Bar seat','Bar stool'].includes(p.type)), '仍有原中岛或吧凳')
+  const table = single('Table').box
+  const screen = bounds(ofType('Kitchen frame').filter(p => p.center.x < -2))
+  const gap = table.min.z-screen.max.z
+  assert(Number.isFinite(gap) && gap >= 1, '餐桌至中厨隔断不足 1 m')
+  return '原 T 形隔墙和外吧台区域抽检无遮挡，餐桌距中厨框架 ' + mm(gap) + ' mm'
+})
+check('儿童卧室与床侧衣柜', () => {
+  const wardrobe = single('Child wardrobe')
+  for (const p of [single('Child bed'),wardrobe,single('Child side table')]) floorGap(p, floors)
+  single('Child mattress')
   for (const name of ['Grand piano','Vintage','Display wall','Keyboard']) expectCount(ofType(name),0,name)
-  return '卧床、衣柜、床头柜均接地，已移除原琴吧设备'
+  const front = bounds([...expectCount(ofType('Child wardrobe door'),3,'衣柜移门'), ...ofType('Child sliding track'), ...ofType('Child handle')])
+  const size = wardrobe.box.getSize(v())
+  assert(size.z >= 2.2-epsilon && size.x >= .69 && size.y >= 2.35, '衣柜尺寸缩小')
+  const guard = single('Child bed guard').box
+  const gap = front.min.x-guard.max.x
+  assert(gap >= .9 && front.min.z < guard.max.z, '床侧移门前净距异常')
+  expectClear(new Box3(v(guard.max.x+.001,.025,front.min.z),v(front.min.x-.001,2.1,front.max.z)), '床侧通道')
+  return '衣柜宽 ' + mm(size.z) + ' mm，含移门轨道距护板 ' + mm(gap) + ' mm'
+})
+check('儿童房西窗与书柜', () => {
+  const window = pivot('CHILD.VENT')
+  const jambs = ofType('Jamb').filter(p => Math.abs(p.center.x-window.x)<.1 && Math.abs(p.center.z-window.z)<1.9 && p.center.y<3.4)
+  const opening = bounds(expectCount(jambs,2,'透气窗边框'))
+  const width = opening.getSize(v()).z
+  assert(Math.abs(width-3.63/2)<epsilon, '西窗洞口应为原宽的一半')
+  expectClear(new Box3(v(opening.max.x+.001,.36,opening.min.z+epsilon),v(-12.25,3.16,opening.max.z-epsilon)), '西窗室内侧')
+  const panels = expectCount(ofType('Child bookcase'),5,'书柜背板和侧板')
+  for (const p of panels) floorGap(p,floors)
+  const cabinet = bounds([...panels,single('Child bookcase cap'),...expectCount(ofType('Child shelf'),11,'书柜层板')])
+  const gap = cabinet.min.z-opening.max.z
+  assert(gap>=.19 && cabinet.getSize(v()).z>=2.4 && Math.abs(cabinet.min.x+12.8)<epsilon, '书柜偏离西墙或遮挡窗洞')
+  return '西窗洞口 ' + mm(width) + ' mm，书柜距窗侧 ' + mm(gap) + ' mm'
+})
+check('儿童房南窗学习区', () => {
+  const desk = single('Child desk'), chair = single('Child chair')
+  const [north,south] = expectCount(ofType('Child pedestal'),2,'桌下柜').sort((p,q)=>p.center.z-q.center.z)
+  for (const support of [north,south]) {
+    floorGap(support,floors)
+    assert(Math.abs(support.box.max.y-desk.box.min.y)<epsilon,'桌板与桌下柜未接触')
+  }
+  assert(chair.box.min.z>north.box.max.z && chair.box.max.z<south.box.min.z && chair.box.max.x<desk.box.min.x, '座椅与桌下空间错位')
+  const wall = trace(ofType('Wall'),desk.center,v(0,0,1))
+  const glass = trace(ofType('Glazing'),chair.center,v(0,0,1))
+  assert(wall && glass, '未找到南墙或座椅旁南窗')
+  const gap = wall.part.box.min.z-desk.box.max.z
+  const toGlass = glass.part.box.min.z-desk.box.max.z
+  assert(gap>=.1 && gap<=.2 && toGlass>0 && toGlass<=.3, '桌面南端距窗异常')
+  return '桌端距南墙 ' + mm(gap) + ' mm，沿南北方向距旁窗玻璃 ' + mm(toGlass) + ' mm'
+})
+const kitchen = type => ofType(type).filter(p => p.group === 'A4 Kitchen')
+check('中厨 C 形台面与地柜', () => {
+  const counters = expectCount(kitchen('Counter'),3,'台面').sort((p,q)=>p.center.z-q.center.z)
+  const [north,west,south] = counters.map(p=>p.box)
+  const seams = [north.max.z-west.min.z,west.max.z-south.min.z,north.min.x-west.min.x,south.min.x-west.min.x]
+  assert(seams.every(d=>Math.abs(d)<epsilon), '两个转角未对齐或台面相互穿插')
+  assert(north.max.x-west.max.x>4.8 && south.max.x-west.max.x>3 && west.getSize(v()).x>.75,'三段未围成 C 形')
+  const bases = expectCount(kitchen('Cabinet').filter(p=>p.center.y<1),13,'地柜')
+  const kicks = expectCount(kitchen('Toe kick'),3,'踢脚底座')
+  for (const foot of kicks) {
+    const floor = trace(floors,foot.center,v(0,-1,0))
+    assert(floor && Math.abs(floor.distance-foot.box.getSize(v()).y/2)<.002,foot.name+' 未接地')
+  }
+  for (const [i,slab] of counters.entries()) {
+    assert(Math.abs(slab.box.max.y-.986)<epsilon,slab.name+' 台面标高不一致')
+    const row = bases.filter(p=>slab.box.containsPoint(p.center.clone().setY(slab.center.y)))
+    for (const unit of expectCount(row,[6,3,4][i],slab.name+' 下地柜')) {
+      floorGap(unit,kicks)
+      const hit = trace([slab],unit.center,v(0,1,0))
+      assert(hit && Math.abs(hit.distance-unit.box.getSize(v()).y/2)<.002,unit.name+' 未承托台面')
+    }
+  }
+  const area = counters.reduce((m,p)=>m+p.box.getSize(v()).x*p.box.getSize(v()).z,0)
+  return '三段台面投影合计 ' + area.toFixed(3) + ' m²，13 组地柜上下均有接触'
+})
+check('中厨罐具支承', () => {
+  const jars = expectCount(kitchen('Spice jar'),3,'调味罐')
+  const pots = expectCount(ofType('Canister'),3,'储物罐')
+  const [south] = kitchen('Counter').sort((a,b)=>b.center.z-a.center.z)
+  assert(south, '南台面缺失')
+  for (const p of jars) floorGap(p,kitchen('Shelf'))
+  for (const p of pots) floorGap(p,[south])
+  for (const p of expectCount(kitchen('Jar lid'),3,'调味罐盖')) floorGap(p,jars)
+  return '调味罐和盖各 3 件贴合，3 只储物罐落在南台面'
 })
 check('中厨分隔与烟机', () => {
   const one = name => expectCount(ofType(name),1,name)[0].box
@@ -214,7 +300,7 @@ check('中厨分隔与烟机', () => {
   assert(!ofType('Wall').some(p => p.box.intersectsBox(vent)))
   const door=deviceParts('DOOR.11')
   assert(door.length>=5)
-  const screen=ofType('Kitchen glass').concat(ofType('Kitchen frame'),ofType('Kitchen lintel'),ofType('Kitchen track'),door)
+  const screen=ofType('Kitchen glass').concat(ofType('Kitchen frame'),ofType('Kitchen lintel'),ofType('Kitchen track'),ofType('Stone core'),door)
   // At a series of eye and counter heights, find the start and end of the opaque + glazed screen.
   for (const h of [.2,.9,1.31,1.75,2.3,2.8,3.3]) {
     const span=screen.map(p=>p.box).filter(b=>b.min.y<h&&b.max.y>h).sort((a,b)=>a.min.x-b.min.x)
@@ -243,6 +329,7 @@ function wallCheck(title, list, count, direction) {
   })
 }
 wallCheck('南墙灯背', ofType('Wall lantern'), 2, v(0,0,-1))
+wallCheck('中厨西侧吊柜与壁龛', kitchen('Cabinet').filter(p=>p.center.y>1).concat(kitchen('Niche back')), 3, v(-1,0,0))
 wallCheck('折叠凳支架', ofType('Seat hinge'), 4, v(-1,0,0))
 wallCheck('主卫镜背', ofType('Mirror').filter(p => p.mat === 'gold' && p.group === 'B4 Spa'), 2, v(-1,0,0))
 
@@ -438,7 +525,8 @@ const surveys = [
   ['餐椅→儿童床', chairs, childBed, childCovers],
   ['儿童床→客卫', seated(childBed), toilet, ['WC','Seat lid']],
   ['客床→儿童床', seated(guest), childBed, childCovers],
-  ['餐厨过渡区→客卫', grid([-5.2],[1.6,2,2.4,2.8,3.2,3.6,4],1.55), toilet, ['WC','Seat lid']],
+  ['餐厅西侧→客卫', grid([-5.4],[1.6,1.2,.8,.4,0,-.4,-.8],1.55), toilet, ['WC','Seat lid']],
+  ['餐椅→客卫', chairs, toilet, ['WC','Seat lid']],
   ['门厅→客床', grid([2.85],[5.4],1.55), guest, beds],
   ['连廊→主床', grid([4.9,5.7],[3.7,4.25,4.8],5.35), suite, beds]
 ]

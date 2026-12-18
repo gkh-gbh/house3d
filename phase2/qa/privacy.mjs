@@ -72,9 +72,12 @@ try {
     }
     return [active,moving]
   })
-  assert(covered[0]>=56 && covered[1]===5)
+  assert(covered[0]>=56 && covered[1]===6)
   await page.keyboard.press('Escape')
   assert(await panel.isHidden())
+  await page.evaluate(()=>tour.view(21,null,false))
+  await page.click('#childVent')
+  await page.waitForFunction(()=>tour.doors.get('CHILD.VENT').userData.open===1)
   await page.evaluate(()=>{tour.doors.get('SUITE.SLIDE').userData.manual=true})
   await page.waitForFunction(()=>tour.doors.get('SUITE.SLIDE').userData.open===1)
   await page.click('#lab')
@@ -85,8 +88,8 @@ try {
     return pane.mesh.parent.rotation.x>.8 && tour.doors.get('COMFORT.PATIO.W').userData.open===1
   },null,{timeout:8000})
   assert(await page.evaluate(()=>{
-    const moving=tour.items.filter(p=>p.mat==='glass' && (p.slider || /^COMFORT\.(PATIO|WINDOW)/.test(p.id)))
-    return moving.length===5 && moving.every(({mesh})=>{
+    const moving=tour.items.filter(p=>p.mat==='glass' && (p.slider || p.id==='CHILD.VENT' || /^COMFORT\.(PATIO|WINDOW)/.test(p.id)))
+    return moving.length===6 && moving.every(({mesh})=>{
       const film=mesh.getObjectByName('Privacy film')
       return film.visible && film.matrixWorld.equals(mesh.matrixWorld)
     })

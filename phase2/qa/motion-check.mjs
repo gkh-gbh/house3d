@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import * as T from 'three'
-import {suiteCentre,artworkCentre,curtainStretch,slideOffset,maxWindowAngle,breezePath,breezeStage,doorSign} from '../motion.js'
+import {suiteCentre,artworkCentre,curtainStretch,slideOffset,maxWindowAngle,ventAngle,breezePath,breezeStage,doorSign} from '../motion.js'
 
 const meta=JSON.parse(fs.readFileSync('public/index.json','utf8'))
 const V=(...p)=>new T.Vector3(...p)
@@ -82,19 +82,60 @@ const at=(p,t)=>{
 const frames=[-1,1].map(d=>({
  name:'artwork',box:new T.Box3().setFromCenterAndSize(V(artworkCentre+.345*d,5.44,-.128),V(.646,1.028,.064))
 }))
-const solid=parts.filter(p=>/^(Jamb|Wall|Mullion|Pane|Glazing|Kitchen frame|Kitchen glass|Kitchen track|Kitchen lintel|Island|Marble|Glass keypad)(\.|$)/.test(p.name))
+const solid=parts.filter(p=>/^(Jamb|Wall|Mullion|Pane|Glazing|Kitchen frame|Kitchen glass|Kitchen track|Kitchen lintel|Glass keypad)(\.|$)/.test(p.name))
+const separation=(a,b)=>Math.hypot(...['x','y','z'].map(k=>Math.max(0,a.min[k]-b.max[k],b.min[k]-a.max[k])))
 const patio=['COMFORT.PATIO.W','COMFORT.PATIO.E']
 for(const id of ['DOOR.09','DOOR.11','SUITE.SLIDE',...patio]){
  const moving=byId(id)
  assert.ok(moving.length,id+' missing')
+ // D11 moves in a straight line. Include every part near the swept leaf,
+ // including the new cabinets, pulls, counter and loose items on top.
+ const sweep=new T.Box3()
+ for(const p of moving)sweep.union(at(p,0)).union(at(p,1))
+ sweep.expandByScalar(.1)
+ const fixed=id==='DOOR.11'?parts.filter(q=>q.id!==id&&sweep.intersectsBox(q.box))
+  :solid.filter(q=>q.id!==id&&!patio.includes(q.id)).concat(frames)
+ const counters=fixed.filter(q=>/^Counter(\.|$)/.test(q.name))
+ let gap=Infinity
  for(const p of moving){
-  const fixed=solid.filter(q=>q.id!==id&&!patio.includes(q.id)).concat(frames)
   for(let i=0;i<=100;i++){
-   const box=at(p,i/100).expandByScalar(-.0001) // ignore face contact at the stop
+   const box=at(p,i/100)
+   for(const q of counters)gap=Math.min(gap,separation(box,q.box))
+   box.expandByScalar(-.0001) // ignore face contact at the stop
    const hit=fixed.find(q=>box.intersectsBox(q.box))
    assert.ok(!hit, p.name+' × '+hit?.name+' at '+i+'%')
   }
  }
+ if(id==='DOOR.11'){
+  assert.ok(Number.isFinite(gap)&&gap>=.0299,'D11 counter clearance '+gap+' m')
+  console.log('D11 to worktop, including pulls: '+(gap*1000).toFixed(1)+' mm minimum.')
+ }
+}
+// Top-hung west window. Transform each stile, rail, pane and pull around
+// the live Z hinge. Bounds of rotated parts give a conservative clearance.
+{
+ const id='CHILD.VENT',sash=byId(id)
+ assert.equal(ventAngle,-.19)
+ assert.equal(sash.length,6,id+' incomplete')
+ const [x,north,h]=meta.devices[id].position,hinge=V(x,h,-north)
+ const reach=Math.max(...sash.map(p=>p.box.getCenter(V()).distanceTo(hinge)+p.box.getSize(V()).length()/2))
+ const fixed=parts.filter(q=>q.id!==id&&q.box.distanceToPoint(hinge)<=reach+.1)
+ const lower=sash.filter(p=>p.name.startsWith('Vent rail')).sort((a,b)=>a.box.min.y-b.box.min.y)[0]
+ let gap=Infinity
+ for(let i=0;i<=100;i++){
+  const rotation=new T.Matrix4().makeRotationZ(ventAngle*i/100)
+  for(const p of sash){
+   const box=p.box.clone().translate(hinge.clone().negate()).applyMatrix4(rotation).translate(hinge)
+   if(p===lower&&i===100)assert.ok(box.max.x<p.box.max.x-.29,'West window must swing outward')
+   for(const q of fixed){
+    const d=separation(box,q.box)
+    assert.ok(d>0,p.name+' × '+q.name+' at '+i+'%')
+    gap=Math.min(gap,d)
+   }
+  }
+ }
+ assert.ok(lower&&Number.isFinite(gap))
+ console.log('CHILD.VENT outward sweep (101 positions): '+(gap*1000).toFixed(1)+' mm minimum box clearance.')
 }
 for(const side of ['L','R']){
  const id='SMART.CURTAIN.'+side, anchor=meta.devices[id].position[0]

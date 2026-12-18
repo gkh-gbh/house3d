@@ -7,8 +7,19 @@ const shot = async (hash,name)=>{
 }
 const waitDoor = (key,value)=>page.waitForFunction(
  ([k,v])=>tour.doors.get(k).userData.open===v,[key,value],{timeout:4000})
+const toggleVent=async open=>{
+ await page.click('#childVent')
+ await waitDoor('CHILD.VENT',Number(open))
+ assert.equal(await page.getAttribute('#childVent','aria-pressed'),String(open))
+ const tilt=await page.evaluate(()=>tour.doors.get('CHILD.VENT').rotation.z)
+ assert(Math.abs(tilt-(open?-.19:0))<1e-5,'Unexpected vent angle '+tilt)
+}
 try {
- await shot('pantry','中岛备餐')
+ await shot('ground','一层平面')
+ assert.equal(await page.evaluate(()=>tour.floor),1)
+ await shot('dining','餐厨衔接')
+ await snap('dining')
+ await shot('pantry','C形操作台')
  await waitDoor('DOOR.11',0)
  await page.click('#kitchenDoor')
  await waitDoor('DOOR.11',1)
@@ -22,27 +33,30 @@ try {
  await page.click('#hood')
  assert.equal(await page.getAttribute('#hood','aria-pressed'),'false')
  // A closed kitchen panel blocks a step. Reopening clears the central line of travel.
- await page.evaluate(()=>{tour.teleport(-1.03,0,-3.04);tour.move(-1.03,-3.58)})
- assert((await page.evaluate(()=>tour.camera.position.z))> -3.3)
+ await page.evaluate(()=>{tour.teleport(-1.03,0,-1.68);tour.move(-1.03,-2.22)})
+ assert.equal(await page.evaluate(()=>tour.camera.position.z),-1.68)
  await page.click('#kitchenDoor')
  await waitDoor('DOOR.11',1)
- await page.evaluate(()=>tour.move(-1.03,-3.58))
- assert((await page.evaluate(()=>tour.camera.position.z))< -3.5)
+ await page.evaluate(()=>tour.move(-1.03,-2.22))
+ assert.equal(await page.evaluate(()=>tour.camera.position.z),-2.22)
  await shot('children','儿童卧室')
+ await page.waitForSelector('#notice',{state:'hidden'})
  await snap('children')
  await page.click('[data-visit="17"]')
  await snap('child-study')
- await shot('lobby','共用前室')
- await waitDoor('DOOR.12',1)
+ await shot('library','窗边书架')
+ await toggleVent(true)
+ await snap('library')
+ await toggleVent(false)
+ await shot('lobby','开敞餐厅')
  await page.waitForSelector('#notice',{state:'hidden'})
  await snap('lobby')
- // From the night door preset, a continuous forward walk should reach
- // the bathroom without hitting a jamb or opening either other bedroom door.
+ // Walk the full length of the opened dining area into the bathroom.
  await page.keyboard.down('w')
  try {
   await page.waitForFunction(()=>tour.camera.position.z< -3.15,null,{timeout:5000})
  } finally {await page.keyboard.up('w')}
- assert.deepEqual(await page.evaluate(()=>['DOOR.01','DOOR.10'].map(k=>tour.doors.get(k).userData.open)),[0,0])
+ assert.deepEqual(await page.evaluate(()=>['DOOR.01','DOOR.10','DOOR.12'].map(k=>tour.doors.get(k).userData.open)),[0,0,0])
  assert.equal(await page.evaluate(()=>tour.doors.get('DOOR.02').userData.open),1)
  await page.click('[data-visit="12"]')
  assert.equal(await page.textContent('h1'),'共用客卫')
@@ -56,11 +70,19 @@ try {
  })
  assert(z< -1.3,'影院到健身房通道受阻')
  await page.setViewportSize({width:390,height:844})
- await shot('lobby','共用前室')
+ await shot('lobby','开敞餐厅')
  assert(await page.evaluate(()=>document.querySelector('#stairs').scrollWidth<=innerWidth))
+ await shot('library','窗边书架')
+ assert(await page.evaluate(()=>{
+  const {left,right}=document.querySelector('#childVent').getBoundingClientRect()
+  return left>=-1&&right<=innerWidth+1
+ }))
+ await toggleVent(true)
+ await snap('library-mobile')
+ await toggleVent(false)
  await shot('kitchen','中式热厨')
  assert(await page.evaluate(()=>document.querySelector('#stairs').getBoundingClientRect().right<=innerWidth+1))
  await snap('kitchen-mobile')
  assert.deepEqual(errors,[])
- console.log('PASS family controls, door travel, shared bath and gym')
+ console.log('PASS family controls, kitchen door, west vent, dining aisle, shared bath and gym')
 }finally{await close()}

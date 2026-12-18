@@ -4,17 +4,27 @@ import fs from 'node:fs'
 const stats={}
 try {
  assert.equal(await page.evaluate(()=>tour.items.length),JSON.parse(fs.readFileSync('public/index.json','utf8')).parts)
- assert.equal(await page.evaluate(()=>Object.keys(tour.meta.devices).length),59)
- assert.equal(await page.evaluate(()=>tour.doors.size),15)
+ assert.equal(await page.evaluate(()=>Object.keys(tour.meta.devices).length),60)
+ assert.equal(await page.evaluate(()=>tour.doors.size),16)
+ assert(await page.evaluate(()=>tour.doors.has('CHILD.VENT')))
  await snap('01-courtyard')
  await page.click('#day')
  await snap('02-sun')
  await page.click('#day')
  const count=await page.locator('.shot').count()
- assert.equal(count,21)
+ assert.equal(count,23)
  for(let i=1;i<count;i++){
   await page.locator('.shot').nth(i).click()
   if([1,7,14].includes(i))await page.waitForTimeout(900)
+  // Every walk view needs a clear starting point, including low furniture.
+  assert(await page.evaluate(()=>{
+   if(tour.mode!=='walk')return true
+   const {x,z}=tour.camera.position
+   tour.move(x+.01,z)
+   const free=tour.camera.position.x>x
+   tour.move(x,z)
+   return free
+  }),'Obstructed walk view '+i)
   await snap('view'+i)
  }
  await page.locator('.shot').nth(16).click()

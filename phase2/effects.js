@@ -56,7 +56,7 @@ export function effects(){
  scene.add(beacon)
  let stage=0
  const breeze=Array.from({length:4},(_,i)=>line(comfort,breezePath(i,stage),0x42ffe1,.014,false))
- const vents=[-1,0,1].map(i=>line(comfort,[[-1.45+i*.65,3.31,-3.284],[-1.42+i*.72,2.7,-3.14],[-1.31+i*.77,2.11,-2.88],[-1+i*.8,1.85,-1.65],[.53+i*.8,1.5,-.13]],0x75cfff,.015,false))
+ const vents=[-1,0,1].map(i=>line(comfort,[[-1.45+i*.65,3.31,-3.284],[-1.32+i*.58,2.7,-3.14],[-1.12+i*.52,2.11,-2.88],[-.97+i*.54,1.85,-1.65],[.53+i*.8,1.5,-.13]],0x75cfff,.015,false))
  const hub=[6.1,1.7,-6.55]
  const solar=line(green,[[9.52,7.89,-1],[9.52,7.9,-5.88],[9.47,7.58,-6.54],[9.47,2.3,-6.62],[9,1.7,-6.63],hub],0xffc052,.044,true)
  const storage=line(green,[hub,[4.84,1.7,-6.68],[4.84,.51,-6.8]],0x70ffe2,.049,true)

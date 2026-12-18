@@ -1,4 +1,21 @@
 {
+  "CHILD.VENT": {
+    "label": "儿童房西侧透气窗",
+    "category": "Home",
+    "position": [
+      -12.93,
+      -4.1975,
+      3.151
+    ],
+    "parts": [
+      "Glazing.009",
+      "Vent stile",
+      "Vent rail",
+      "Vent stile.001",
+      "Vent rail.001",
+      "Vent pull"
+    ]
+  },
   "COMFORT.WINDOW.L": {
     "label": "厨房外开窗",
     "category": "Comfort",
@@ -946,8 +963,8 @@
     "label": "楼梯及走廊夜灯",
     "category": "Smart",
     "position": [
-      -5.890999794006348,
-      2.361999988555908,
+      -8.552000045776367,
+      -3.9200000762939453,
       0.23800000548362732
     ],
     "parts": [
@@ -1044,7 +1061,7 @@
     "category": "Access",
     "position": [
       -1.03,
-      3.624,
+      2.2640000000000002,
       0.008
     ],
     "parts": [
@@ -1118,16 +1135,16 @@
       0.011999964714050293
     ],
     "parts": [
-      "Pull.004",
-      "Veneer.032",
-      "Veneer.033",
-      "Veneer.034",
-      "Veneer.035",
-      "Veneer.036",
-      "Veneer.037",
-      "Veneer.038",
-      "Veneer.039",
-      "Pivot.004"
+      "Pull.003",
+      "Veneer.024",
+      "Veneer.025",
+      "Veneer.026",
+      "Veneer.027",
+      "Veneer.028",
+      "Veneer.029",
+      "Veneer.030",
+      "Veneer.031",
+      "Pivot.003"
     ]
   },
   "DOOR.02": {
@@ -1190,7 +1207,7 @@
       "Veneer.069",
       "Veneer.070",
       "Veneer.071",
-      "Jamb.059",
+      "Jamb.058",
       "Pivot.008"
     ]
   },
@@ -1300,11 +1317,32 @@
     ]
   },
   "DOOR.10": {
-    "label": "儿童房门",
+    "label": "儿童房学习区门",
     "category": "Access",
     "position": [
-      -6.056000232696533,
-      -3.0299997329711914,
+      -8.289999961853027,
+      -4.283999919891357,
+      0.011999964714050293
+    ],
+    "parts": [
+      "Pull.004",
+      "Veneer.032",
+      "Veneer.033",
+      "Veneer.034",
+      "Veneer.035",
+      "Veneer.036",
+      "Veneer.037",
+      "Veneer.038",
+      "Veneer.039",
+      "Pivot.004"
+    ]
+  },
+  "DOOR.12": {
+    "label": "儿童房夜间门",
+    "category": "Access",
+    "position": [
+      -8.715999603271484,
+      -1.1999999284744263,
       0.011999964714050293
     ],
     "parts": [
@@ -1318,27 +1356,6 @@
       "Veneer.022",
       "Veneer.023",
       "Pivot.002"
-    ]
-  },
-  "DOOR.12": {
-    "label": "儿童房至共用前室",
-    "category": "Access",
-    "position": [
-      -7.300000190734863,
-      -1.0160000324249268,
-      0.011999964714050293
-    ],
-    "parts": [
-      "Pull.003",
-      "Veneer.024",
-      "Veneer.025",
-      "Veneer.026",
-      "Veneer.027",
-      "Veneer.028",
-      "Veneer.029",
-      "Veneer.030",
-      "Veneer.031",
-      "Pivot.003"
     ]
   }
 }

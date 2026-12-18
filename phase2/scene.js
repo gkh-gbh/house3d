@@ -235,7 +235,7 @@ export async function load(){
   const parts=mesh.userData.parts
   const groups=new Map()
   for(const p of parts){
-   const key=/^(COMFORT\.WINDOW|SMART\.CURTAIN)\.[LR]$/.test(p.id)?p.id:p.slider?'SUITE.SLIDE':(p.id.startsWith('DOOR.')||/^COMFORT.PATIO.[EW]$/.test(p.id))?p.id:info.devices[p.id]?.parent||''
+   const key=/^(COMFORT\.WINDOW|SMART\.CURTAIN)\.[LR]$/.test(p.id)?p.id:p.slider?'SUITE.SLIDE':(p.id.startsWith('DOOR.')||p.id==='CHILD.VENT'||/^COMFORT.PATIO.[EW]$/.test(p.id))?p.id:info.devices[p.id]?.parent||''
    if(!groups.has(key))groups.set(key,[])
    groups.get(key).push(p)
   }

@@ -49,7 +49,7 @@ export function kitchenControls(scene,doors,notice){
    if(mode==='lab'&&tab==='comfort')return 1
    const walk=mode==='walk',person=mode==='person'||(mode==='lab'&&tab==='smart')
    const {x,z}=walk?camera:actor
-   const distance=Math.abs(z+3.624)
+   const distance=Math.abs(z-shutter().closed.z)
    const crossing=(walk?camera.y<3:person&&actor.h<1)&&x> -2.17&&x<.11
    const moving=person||walk&&keys.size>0
    // Keep the moving panel clear of a visitor standing anywhere on its track.
@@ -61,7 +61,7 @@ export function kitchenControls(scene,doors,notice){
   },
   blocked(x,z){
    const dx=slideOffset('DOOR.11',shutter().open)[0]
-   return Math.abs(z+3.624)<.186&&x> -2.103+dx&&x<.043+dx
+   return Math.abs(z-shutter().closed.z)<.186&&x> -2.103+dx&&x<.043+dx
   },
   update(t,mode){
    flow.visible=fan&&mode!=='cut'&&mode!=='lab'&&mode!=='movie'
