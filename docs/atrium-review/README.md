@@ -2,7 +2,7 @@
 
 [打开新版 A3 平面图集](Atrium-Phase2-Plans.pdf) · [返回三维工程与运行说明](../../phase2/README.md)
 
-[课堂演示与验收记录](DEMO.md)
+[六人答辩完整离线包（约 69 MB）](Atrium-Six.zip) · [逐字稿与同步操作](DEMO.md) · [放映稿](Atrium-Demo.pptx) · [讲稿卡](Atrium-Speakers.pdf)
 
 ## 一层餐厅与厨房
 
